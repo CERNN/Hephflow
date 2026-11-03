@@ -111,7 +111,7 @@ __global__ void gpuComputePhaseNormals(
         Cw = fmax(0.0_df, fmin(1.0_df, Cw));
         Cp = fmax(0.0_df, fmin(1.0_df, Cp));
 
-        const dfloat q = -(4.0_df / phi_del) * cos(contact_angle);
+        const dfloat q = -(4.0_df / phi_del) * PHASE_WETTING_COSINE;
 
         const dfloat Cg = Cp - 2.0_df * q * Cw * (1.0_df - Cw);
 

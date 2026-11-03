@@ -108,6 +108,7 @@ constexpr dfloat PHI_NORMAL_EPS = 1.0e-12_df;
 constexpr dfloat CONTACT_ANGLE_DEG = 90.0_df;
 static __device__ dfloat contact_angle =
     CONTACT_ANGLE_DEG * ((dfloat)M_PI / 180.0_df);
+#define PHASE_WETTING_COSINE cos(contact_angle)
 
 constexpr dfloat phi_sigma = 1.0e-3_df;
 /* Coefficients for phi in [-1,1], tanh(2*x/W), and integral tension sigma. */

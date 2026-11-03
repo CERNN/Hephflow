@@ -142,6 +142,12 @@
     #define NON_NEWTONIAN_FLUID
     #define OMEGA_FIELD
 
+    // Cases without an explicit wetting model use neutral 90-degree wetting.
+    // Contact-angle cases override this with cos(contact_angle).
+    #ifndef PHASE_WETTING_COSINE
+        #define PHASE_WETTING_COSINE 0.0_df
+    #endif // PHASE_WETTING_COSINE
+
     /* Cases select the high-level phase method in model.inc. */
     #if defined(METHOD_CAHN_HILLIARD) && defined(METHOD_ALLEN_CAHN)
         #error "Select only one phase method in model.inc"

@@ -11,9 +11,9 @@
 /* --------------------- OUTPUT FORMATS --------------------- */
 #define VTK_SAVE (true)                   // Save VTK format (ParaView)
 #define BIN_SAVE (false)                  // Save binary format
-#define ONLY_FINAL_MACRO (true)          // Save only last time step macroscopic
+#define ONLY_FINAL_MACRO (false)          // Save only last time step macroscopic
 #define MACR_SAVE (250000)                   // Save macroscopic fields
-#define REPORT_SAVE (100)               // Console report frequency (steps)
+#define REPORT_SAVE (10000)               // Console report frequency (steps)
 
 /* --------------------- DATA TREATMENT --------------------- */
 #define TREATFIELD (true)                // Treat data over entire field

@@ -131,6 +131,7 @@ constexpr dfloat phi_del = INTERFACE_WIDTH;
 
 constexpr dfloat CONTACT_ANGLE_DEG = 90.0_df;
 static __device__ dfloat contact_angle = CONTACT_ANGLE_DEG * ((dfloat)M_PI / 180.0_df);
+#define PHASE_WETTING_COSINE cos(contact_angle)
 
 constexpr dfloat phi_sigma = 0.002_df;
 constexpr dfloat kappa_CH = 0.75_df * phi_sigma * phi_del; 						// kappa_CH = 3 sigma W / 4 
