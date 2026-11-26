@@ -12,8 +12,8 @@
 /* --------------------- OUTPUT FORMATS --------------------- */
 #define VTK_SAVE (false)                 // Save VTK format (ParaView)
 #define BIN_SAVE (false)                // Save binary format
-#define MACR_SAVE (34000)               // Save macroscopic fields every N steps
-#define REPORT_SAVE (340)               // Sample and save radial statistics
+#define MACR_SAVE (EXPORT_INTERVAL*40*TOTAL_ETT/4)               // Save macroscopic fields every N steps
+#define REPORT_SAVE (EXPORT_INTERVAL)               // Sample and save radial statistics
 #define NODE_TYPE_SAVE (false)          // Save BC conditions for visualization
 
 /* --------------------- DATA TREATMENT --------------------- */

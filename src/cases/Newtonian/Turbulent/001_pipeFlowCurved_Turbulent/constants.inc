@@ -1,51 +1,50 @@
 /* ============================================================================
  * CONSTANTS CONFIGURATION
- * Case: 001_pipeFlowCurved_Turbulent
- * Description: Turbulent Newtonian flow through a circular duct
+ * Case: Turbulent Newtonian flow through a circular pipe
+ * Set DELTA only to change the reference pipe radius / grid scale.
+ * NX, NY and NZ are rounded up to multiples of 8.
  * ========================================================================== */
 
-/* --------------------- CURVED BOUNDARY CONDITION --------------------- */
+/* --------------------- USER INPUT: SET DELTA --------------------- */
+constexpr int DELTA = 104;                    // Pipe radius, lattice units
 #define CURVED_BOUNDARY_CONDITION
+/* --------------------- COMPILE-TIME HELPERS --------------------- */
+constexpr int roundUpTo8(int n) { return ((n + 7) / 8) * 8; }
 
-/* --------------------- TIME STEPPING --------------------- */
-constexpr int N_STEPS = 1360000;            // Total simulation steps
-constexpr int INI_STEP = 0;                 // Initial step (for restarts)
+/* --------------------- FLOW / TURBULENCE TARGETS --------------------- */
+constexpr dfloat RE_TAU = 180.0;
+constexpr dfloat U_TAU = 0.005;               // Friction velocity (lattice units)
+constexpr dfloat U_BULK = 14.73 * U_TAU;      // Reference estimate, not imposed
+constexpr dfloat U_CENTERLINE = 19.31 * U_TAU;// Reference estimate, not imposed
+constexpr dfloat U_MAX = U_CENTERLINE;
+constexpr dfloat MACH_NUMBER = U_MAX / 0.57735026918962;
 
 /* --------------------- GRID DIMENSIONS --------------------- */
-constexpr int HALF_WIDTH = 96;               // Duct half-width / integral scale
-constexpr int N = HALF_WIDTH;                // Reference length retained for utilities
-constexpr int NX = 2 * HALF_WIDTH;           // Square-duct width in X
-constexpr int NY = 2 * HALF_WIDTH;           // Square-duct width in Y
-constexpr int NZ = 16 * HALF_WIDTH;          // Periodic streamwise length
-constexpr int NZ_TOTAL = NZ;                // Total grid size in Z (multi-GPU)
+constexpr int WALL_PADDING = 8;                // Grid padding around pipe diameter
+constexpr int NX = roundUpTo8(2 * DELTA + WALL_PADDING);
+constexpr int NY = NX;
+constexpr int NZ = roundUpTo8(12 * DELTA);     // Streamwise length = 12 Delta
+constexpr int NZ_TOTAL = NZ;                   // Multi-GPU total streamwise size
+constexpr int N = DELTA;                       // Reference scale retained for utilities
 
 /* --------------------- DUCT GEOMETRY --------------------- */
-constexpr dfloat DUCT_CENTER_X = ((NX-1)/2.0)+0.5;
-constexpr dfloat DUCT_CENTER_Y = ((NY-1)/2.0)+0.5;
-constexpr dfloat PIPE_RADIUS = NY/2.0-3.5;
+constexpr dfloat DUCT_CENTER_X = NX / 2.0;
+constexpr dfloat DUCT_CENTER_Y = NY / 2.0;
+constexpr dfloat PIPE_RADIUS = DELTA;
 constexpr int N_RADIAL_BINS = static_cast<int>(PIPE_RADIUS + 0.5);
-
-/* --------------------- TURBULENCE PARAMETERS --------------------- */
-constexpr dfloat RE = 180.0;                 // Friction Reynolds number Re_tau
-constexpr dfloat U_TAU = 0.00579;            // Friction velocity
-constexpr dfloat U_BULK = 14.73*U_TAU;
-constexpr dfloat U_CENTERLINE = 19.31*U_TAU;
-
-/* --------------------- REFERENCE VALUES --------------------- */
-constexpr dfloat U_MAX = U_CENTERLINE;       // Maximum/reference velocity
-constexpr dfloat L = PIPE_RADIUS;            // Reference length
+constexpr dfloat L = PIPE_RADIUS;
 
 /* --------------------- BODY FORCES --------------------- */
-constexpr dfloat FX = 0.0;                  // Force in X direction
-constexpr dfloat FY = 0.0;                  // Force in Y direction
-// For a fully developed pipe, tau_w = rho*FZ*R/2.
-constexpr dfloat FZ = 2.0*U_TAU*U_TAU/PIPE_RADIUS;
+constexpr dfloat FX = 0.0;
+constexpr dfloat FY = 0.0;
+// For fully developed pipe flow: tau_w = rho*FZ*R/2.
+constexpr dfloat FZ = 2.0 * U_TAU * U_TAU / PIPE_RADIUS;
 
 /* --------------------- INITIAL CONDITIONS --------------------- */
-constexpr dfloat RHO_0 = 1.0;               // Initial density
-constexpr dfloat U_0_X = 0.0;               // Initial velocity X
-constexpr dfloat U_0_Y = 0.0;               // Initial velocity Y
-constexpr dfloat U_0_Z = 0.0;               // Initial velocity Z
+constexpr dfloat RHO_0 = 1.0;
+constexpr dfloat U_0_X = 0.0;
+constexpr dfloat U_0_Y = 0.0;
+constexpr dfloat U_0_Z = 0.0;
 
 /* --------------------- BOUNDARY CONDITION VALUES --------------------- */
 __device__ const dfloat UX_BC[4] = {0, 0, 0, 0};
@@ -59,9 +58,8 @@ __device__ const dfloat RHO_BC[4] = {RHO_0, RHO_0, RHO_0, RHO_0};
 #define BC_Z_PERIODIC
 
 /* --------------------- FLUID PROPERTIES --------------------- */
-constexpr dfloat VISC = PIPE_RADIUS*U_TAU/RE; // Re_tau = U_tau*R/VISC
-constexpr dfloat TAU = 0.5 + 3.0*VISC;      // Relaxation time
-constexpr dfloat MACH_NUMBER = U_MAX/0.57735026918962; // Mach number
+constexpr dfloat VISC = PIPE_RADIUS * U_TAU / RE_TAU;
+constexpr dfloat TAU = 0.5 + 3.0 * VISC;
 
 static inline fluidPhaseProps makeCasePhaseProps(){
     fluidPhaseProps pp{};
@@ -72,20 +70,35 @@ static inline fluidPhaseProps makeCasePhaseProps(){
 }
 #define CASE_PHASE_PROPS makeCasePhaseProps()
 
-/* --------------------- CHECKPOINT AND LOAD CONFIGURATION --------------------- */
-#define LOAD_CHECKPOINT false               // Load simulation from checkpoint
-#define SIMULATION_FOLDER_LOAD_CHECKPOINT "TEST" // Folder to load checkpoint from
-#define CHECKPOINT_SAVE false               // Save simulation checkpoints
-#define LOAD_FIELD false                    // Load field data
-#define LOAD_FIELD_STEP 0                   // Load field step
+/* --------------------- TIME STEPPING --------------------- */
+// ETT convention used here: ETT = Delta / U_TAU, in lattice time steps.
+constexpr int T_DEV_ETT = 50;
+constexpr int T_STA_ETT = 300;
+constexpr int TOTAL_ETT = T_DEV_ETT + T_STA_ETT;
+constexpr int N_STEPS = static_cast<int>(TOTAL_ETT * DELTA / U_TAU + 0.5);
+constexpr int INI_STEP = 0;
+constexpr int STEPS_PER_ETT_EXPORT = 40;
+constexpr int EXPORT_INTERVAL = static_cast<int>(DELTA / U_TAU / STEPS_PER_ETT_EXPORT + 0.5);
+constexpr int N_EXPORTS = static_cast<int>(T_STA_ETT * STEPS_PER_ETT_EXPORT + 0.5);
 
-/* --------------------- STAIRCASE DUCT CONFIGURATION --------------------- */
+/* --------------------- CHECKPOINT / LOAD --------------------- */
+#define LOAD_CHECKPOINT false
+#define SIMULATION_FOLDER_LOAD_CHECKPOINT "TEST"
+#define CHECKPOINT_SAVE false
+#define LOAD_FIELD false
+#define LOAD_FIELD_STEP 0
+
+/* --------------------- PIPE WALL CONFIGURATION --------------------- */
 #define FORCE_VOXEL_BC_BUILDING
 #define EXTERNAL_DUCT_BC
-
 #ifdef EXTERNAL_DUCT_BC
     #define OUTER_RADIUS PIPE_RADIUS
     #define EXTERNAL_DUCT_BC_RADIUS PIPE_RADIUS
     #define OUTER_VELOCITY 0.0
     #define OUTER_ROTATION 0.0
-#endif // EXTERNAL_DUCT_BC
+#endif
+
+/* --------------------- OPTIONAL SANITY CHECKS --------------------- */
+static_assert(NX % 8 == 0, "NX must be divisible by 8");
+static_assert(NY % 8 == 0, "NY must be divisible by 8");
+static_assert(NZ % 8 == 0, "NZ must be divisible by 8");
