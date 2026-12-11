@@ -23,6 +23,7 @@
 #include "particles/models/dem/collision/collisionDetection.cuh"
 #include "particles/models/dem/particleMovement.cuh"
 #include "checkpoint.cuh"
+// #include "deviceField.cuh"
 
 /**
  * @brief Manages all particle-related data structures and operations for LBM-DEM/IBM simulations
@@ -46,7 +47,7 @@ public:
     /**
      * @brief Allocate all particle-related memory (host and device)
      */
-    void allocateMemory();
+    void allocateMemory(int n_gpu);
 
     /**
      * @brief Initialize particles with positions, velocities, and solver method
@@ -59,14 +60,17 @@ public:
     /**
      * @brief Setup CUDA streams for asynchronous particle operations
      */
-    void setupStreams();
+    void setupStreams(int n_gpu);
+
+    // Update particle nodes
+    void updateNodesGPUsField();
 
     /**
      * @brief Execute one particle simulation step
      * @param d_fMom Pointer to the device macroscopic moments array
      * @param step Current simulation time step
      */
-    void simulationStep(dfloat* d_fMom, unsigned int step);
+    void simulationStep(dfloat* const* d_fMom, unsigned int step);
 
     /**
      * @brief Save particle information to file
@@ -113,7 +117,7 @@ public:
      * @brief Get pointer to wall forces on device
      * @return Pointer to device wall forces structure
      */
-    ParticleWallForces* getWallForcesDevice();
+    ParticleWallForces* getWallForcesDevice(int g);
 
     /**
      * @brief Get pointer to particle stream
@@ -121,20 +125,30 @@ public:
      */
     cudaStream_t* getStream();
 
+    /**
+     * @brief Get pointer to particle stream
+     * @return Pointer to the CUDA stream for particles
+     */
+    cudaEvent_t* getIbmBarrier();
+
 private:
     // Particle data structures
     ParticlesSoA particlesSoA;          ///< Structure of Arrays for particle data
     Particle* particles;                 ///< Array of individual particles (host)
     
     // Device memory for particle-wall forces
-    ParticleWallForces* d_pwForces;     ///< Device pointer to wall forces
+    ParticleWallForces* d_pwForces[N_GPUS];     ///< Device pointer to wall forces
     
     // CUDA stream for asynchronous operations
-    cudaStream_t streamsPart[1];        ///< CUDA streams for particle operations
-    
+    cudaStream_t streamsPart[N_GPUS];        ///< CUDA streams for particle operations
+    cudaEvent_t  ibmBarrier[N_GPUS]; 
+
     // Memory allocation flags
-    bool memoryAllocated;               ///< Track if memory has been allocated
-    bool streamsCreated;                ///< Track if streams have been created
+    bool memoryAllocated[N_GPUS];               ///< Track if memory has been allocated
+    bool streamsCreated[N_GPUS];                ///< Track if streams have been created
+
+    unsigned int gridNodesIBM[N_GPUS];
+    unsigned int threadsNodesIBM[N_GPUS];
 };
 
 #endif // PARTICLE_MODEL

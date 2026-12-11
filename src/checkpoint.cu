@@ -500,9 +500,10 @@ void operateSimCheckpointParticle(
 __host__
 int loadSimCheckpointParticle( 
     ParticlesSoA& particlesSoA,
-    int *step
+    int *step,
+    int n_gpu
     ){
-    step[0] = getStep(GPU_INDEX, step);
+    step[0] = getStep(n_gpu, step);
 
     if(step[0] < INI_STEP)
         step[0]=INI_STEP;

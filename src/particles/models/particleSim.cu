@@ -132,12 +132,13 @@ void exportParticleForceDebug(ParticleCenter* deviceParticles, unsigned int step
 
 void particleSimulation(
     ParticlesSoA *particles,
-    dfloat *fMom,
+    dfloat* const* fMom,
     cudaStream_t *streamParticles,
     ParticleWallForces *d_pwForces,
     unsigned int step
 ){
     // reset force wall    
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
     checkCudaErrors(cudaMemsetAsync(
         d_pwForces, 0, sizeof(ParticleWallForces), streamParticles[0]));
     // Calculate collision force between particles
@@ -163,20 +164,21 @@ void particleSimulation(
     int numTRACER = particles->getMethodCount(TRACER);
 
     if(numIBM>0){
-       ibmSimulation(particles,fMom,streamParticles[0],step);
+       ibmSimulation(particles,fMom, streamParticles, step);
     }
     if(numPIBM>0){
-        pibmSimulation(particles,fMom,streamParticles[0],step);
+        pibmSimulation(particles,fMom[0],streamParticles[0],step);
     }
     if(numTRACER>0){
-        tracerSimulation(particles,fMom,streamParticles[0],step);
+        tracerSimulation(particles,fMom[0],streamParticles[0],step);
     }
 
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
     #ifdef PARTICLE_FORCE_DEBUG
     checkCudaErrors(cudaStreamSynchronize(streamParticles[0]));
     exportParticleForceDebug(pArray, step);
     #endif
-
+    
     updateParticleKinematics<<<GRID_PARTICLES, THREADS_PARTICLES, 0, streamParticles[0]>>>(pArray,step);
     checkCudaErrors(cudaStreamSynchronize(streamParticles[0]));
 }

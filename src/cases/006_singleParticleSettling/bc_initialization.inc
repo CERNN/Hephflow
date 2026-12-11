@@ -40,11 +40,11 @@
     }
     else if (y == (NY - 1) && x == 0) // NW
     {
-         nodeType = NORTH;
+         nodeType = NORTH_WEST;
     }
     else if (y == (NY - 1) && x == (NX - 1)) // NE
     {
-        nodeType = NORTH;
+        nodeType = NORTH_EAST;
     }
     else if (y == 0 && z == 0) // SB
     {
@@ -56,11 +56,11 @@
     }
     else if (y == (NY - 1) && z == 0) // NB
     {
-        nodeType = NORTH;
+        nodeType = NORTH_BACK;
     }
     else if (y == (NY - 1) && z == (NZ_TOTAL - 1)) // NF
     {
-        nodeType = NORTH;
+        nodeType = NORTH_FRONT;
     }
     else if (x == 0 && z == 0) // WB
     {

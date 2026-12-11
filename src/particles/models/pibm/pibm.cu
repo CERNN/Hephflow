@@ -49,7 +49,7 @@ void spreadParticleForce(
             zz = zk;
         #endif
         #ifdef BC_Z_PERIODIC
-            zz = ((zk % NZ) + NZ) % NZ;
+            zz = ((zk % (NZ/N_GPUS)) + (NZ/N_GPUS)) % (NZ/N_GPUS);
         #endif
 
         for (int yj = stencil_start_y; yj <= stencil_end_y; yj++) // y
@@ -93,6 +93,7 @@ __host__ void pibmSimulation(
     cudaStream_t streamParticles,
     unsigned int step)
 {
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
     constexpr unsigned int N_PARTICLES = NUM_PARTICLES;
 
     const unsigned int THREADS_PARTICLES_PIBM = N_PARTICLES > 64 ? 64 : N_PARTICLES;

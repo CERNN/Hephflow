@@ -49,6 +49,11 @@ struct IbmNodeDebugRecord {
     dfloat stencilWeightSum;
 };
 
+struct MultiGpuFMom {
+    dfloat* ptr[N_GPUS];
+};
+
+static void gpuBarrier(cudaStream_t* streams, cudaEvent_t* ev);
 
 /**
  *  @brief Perform IBM simulation steps including force interpolation and spreading.
@@ -59,9 +64,9 @@ struct IbmNodeDebugRecord {
  */
 void ibmSimulation(
     ParticlesSoA* particles,
-    dfloat *fMom,
-    cudaStream_t streamParticles,
-    unsigned int step
+    dfloat* const* fMom,
+    cudaStream_t *streamParticles,
+    unsigned int ste
 );
 
 /**
@@ -71,7 +76,8 @@ void ibmSimulation(
 __global__ 
 void ibmPrepareNodes(
     IbmNodesView particlesNodes,
-    ParticleCenter* pArray
+    ParticleCenter* pArray,
+    int n_gpu
 );
 
 
@@ -80,16 +86,16 @@ void ibmPrepareNodes(
  *         Lagrangian force correction.
  *  @param particlesNodes: Pointer to the IbmNodesSoA structure containing IBM node data.
  *  @param pArray: Pointer to the array of ParticleCenter objects.
- *  @param fMom: Pointer to the device array containing the current macroscopic moments.
+ *  @param fMomAll: Auxiliary Struct to the device array containing the current macroscopic moments.
  *  @param step: The current simulation time step for collision checking.
  */
 __global__
 void ibmForceInterpolationSpread(
     IbmNodesView particlesNodes,
     ParticleCenter *pArray,
-    dfloat *fMom,
-    unsigned int step,
-    IbmNodeDebugRecord* debugRecords
+    MultiGpuFMom fMomAll,
+    IbmNodeDebugRecord* debugRecords, 
+    int n_gpu
 );
 
 /**
@@ -100,7 +106,8 @@ void ibmForceInterpolationSpread(
 __global__
 void ibmSpreadForceCorrection(
     IbmNodesView particlesNodes,
-    dfloat *fMom
+    MultiGpuFMom fMomAll,
+    int n_gpu
 );
 
 #endif //PARTICLE_MODEL

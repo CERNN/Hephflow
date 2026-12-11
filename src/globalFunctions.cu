@@ -831,13 +831,13 @@ dfloat mom_trilinear_interp(
     #endif
 
     #ifdef BC_Z_PERIODIC
-        k  = (k  % NZ + NZ) % NZ;
-        k1 = (k1 % NZ + NZ) % NZ;
+        k  = (k  % (NZ/N_GPUS) + (NZ/N_GPUS)) % (NZ/N_GPUS);
+        k1 = (k1 % (NZ/N_GPUS) + (NZ/N_GPUS)) % (NZ/N_GPUS);
     #elif defined(BC_Z_WALL)
         if (k  < 0)    k  = 0;
         if (k1 < 0)    k1 = 0;
-        if (k  >= NZ)  k  = NZ-1;
-        if (k1 >= NZ)  k1 = NZ-1;
+        if (k  >= (NZ/N_GPUS))  k  = (NZ/N_GPUS)-1;
+        if (k1 >= (NZ/N_GPUS))  k1 = (NZ/N_GPUS)-1;
     #endif
 
     dfloat c000 = getMom(i, j, k, mom, fMom);

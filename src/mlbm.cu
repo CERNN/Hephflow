@@ -126,6 +126,16 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
             #endif
         #endif //CONFORMATION_TENSOR
     #endif //SAVE_LOCAL_FORCES
+
+    #ifdef LOCAL_FORCES
+    const gpuDirection macroInterfaceGPUfx = params.fx_macro;
+    const gpuDirection macroInterfaceGPUfy = params.fy_macro;
+    const gpuDirection macroInterfaceGPUfz = params.fz_macro;
+
+    const gpuDirection macroInterfaceGPUfxCopy = params.fx_macroCopy;
+    const gpuDirection macroInterfaceGPUfyCopy = params.fy_macroCopy;
+    const gpuDirection macroInterfaceGPUfzCopy = params.fz_macroCopy;
+    #endif //LOCAL_FORCES
     
     #ifdef CURVED_BOUNDARY_CONDITION
     CurvedBoundary** d_curvedBC = params.d_curvedBC;
@@ -1466,11 +1476,11 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
 
 #ifdef LOCAL_FORCES
 __global__
-void gpuResetMacroForces(dfloat *fMom){
+void gpuResetMacroForces(dfloat *fMom, size_t localNZ){
     const int x = threadIdx.x + blockDim.x * blockIdx.x;
     const int y = threadIdx.y + blockDim.y * blockIdx.y;
     const int z = threadIdx.z + blockDim.z * blockIdx.z;
-    if (x >= NX || y >= NY || z >= NZ)
+    if (x >= NX || y >= NY || z >= localNZ)
         return;
 
     fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M_FX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = FX;
@@ -1912,4 +1922,9 @@ __global__ void gpuPackMacroHalos(const dfloat *fMom,
     pack(halos.nz, M3_NZ_INDEX);
     pack(halos.mu, M3_MU_INDEX);
 #endif
+#ifdef LOCAL_FORCES
+    pack(halos.fx, M_FX_INDEX);
+    pack(halos.fy, M_FY_INDEX);
+    pack(halos.fz, M_FZ_INDEX);
+#endif //LOCAL_FORCES
 }

@@ -11,7 +11,7 @@ void tracerSimulation(
     unsigned int step
 ){
 
-    checkCudaErrors(cudaSetDevice(GPU_INDEX));
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
     MethodRange range = particles->getMethodRange(TRACER);
 
     int numTracerParticles = range.last - range.first + 1;
@@ -195,7 +195,7 @@ void tracer_positionUpdate(
                         posBase[2]+zk
                     #endif //BC_Z_WALL
                     #ifdef BC_Z_PERIODIC
-                        (posBase[2]+zk + NZ)%(NZ)
+                        (posBase[2]+zk + (NZ/N_GPUS))%((NZ/N_GPUS))
                     #endif //BC_Z_PERIODIC
                     ;
 

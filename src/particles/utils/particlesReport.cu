@@ -101,7 +101,7 @@ void saveParticlesInfo(ParticlesSoA *particles, unsigned int step, std::atomic<b
                         strValuesMesh << pnSoA.getS()[i] << "\n";
                     }
                 }
-
+                checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
                 // Names of file to save particle info
                 std::string strFilePNodes = getVarFilename("pNodes", step, ".csv");
 
@@ -119,7 +119,7 @@ void saveParticlesInfo(ParticlesSoA *particles, unsigned int step, std::atomic<b
 
 void collectAndExportWallForces(
     ParticleWallForces* d_pwForces,
-    unsigned int step
+    unsigned int step, int g
 ){
     ParticleWallForces h_pwForces;
 

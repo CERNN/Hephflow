@@ -206,7 +206,8 @@ int loadSimCheckpoint(
 __host__
 int loadSimCheckpointParticle( 
     ParticlesSoA& particlesSoA,
-    int *step
+    int *step,
+    int n_gpu
 );
 #endif //PARTICLE_MODEL
 

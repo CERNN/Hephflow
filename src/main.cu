@@ -67,7 +67,7 @@ int main() {
     #ifdef PARTICLE_MODEL
     // Particle coupling currently owns one single-GPU field/stream.
     ParticleField particleField;
-    cudaEvent_t particleForceFieldReady;
+    cudaEvent_t particleForceFieldReady[N_GPUS];
     #endif
     #ifdef STEP12_OVERLAP_HALOS
     cudaStream_t streamsBoundary[N_GPUS];
@@ -126,11 +126,14 @@ int main() {
     threads.clear();
 
     #ifdef PARTICLE_MODEL
-    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[GPU_INDEX]));
-    particleField.allocateMemory();
-    particleField.setupStreams();
-    checkCudaErrors(cudaEventCreateWithFlags(
-        &particleForceFieldReady, cudaEventDisableTiming));
+   
+    for(int g = 0; g < N_GPUS; g++){
+        checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+        particleField.allocateMemory(g);
+        particleField.setupStreams(g);
+        checkCudaErrors(cudaEventCreateWithFlags(
+            &particleForceFieldReady[g], cudaEventDisableTiming));
+    }
     #endif
 
     step = INI_STEP;
@@ -386,27 +389,45 @@ int main() {
         updatePhaseDerivatives();
         #endif
 
+        // Update particle nodes in each GPU
+        if((!IBM_PARTICLE_UPDATE_INTERVAL || (step % IBM_PARTICLE_UPDATE_INTERVAL) == 0) && N_GPUS > 1){
+            particleField.updateNodesGPUsField();
+            checkCudaErrors(cudaDeviceSynchronize());
+            if(console_flush) fflush(stdout);
+        }
+
         if (N_GPUS == 1) {
             devices[0].halfStepKernels(gridBlock, threadBlock, step, 0, slice, streamsLBM[0]);
             #ifdef PARTICLE_MODEL
                 checkCudaErrors(cudaEventRecord(
-                    particleForceFieldReady, streamsLBM[0]));
+                    particleForceFieldReady[0], streamsLBM[0]));
                 checkCudaErrors(cudaStreamWaitEvent(
-                    particleField.getStream()[0], particleForceFieldReady, 0));
-                particleField.simulationStep(devices[0].d_fMom[0], step);
+                particleField.getStream()[0], particleForceFieldReady[0], 0));
+                particleField.simulationStep(&devices[0].d_fMom[0], step);
             #endif //PARTICLE_MODEL
         } else {
+            
             for(int g = 0; g < N_GPUS; g++){
                 threads.emplace_back([&, g, slice]() {
                     checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
                     devices[g].halfStepKernels(gridBlock, threadBlock, step, g, slice, streamsLBM[g]);
-                    #ifdef PARTICLE_MODEL
-                        particleField.simulationStep(devices[g].d_fMom[g], step);
-                    #endif //PARTICLE_MODEL
                 });
             }
             for (auto &t : threads) { t.join(); }
             threads.clear();
+                    
+            #ifdef PARTICLE_MODEL
+                for (int g = 0; g < N_GPUS; g++){
+                    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+                    checkCudaErrors(cudaEventRecord(particleForceFieldReady[g], streamsLBM[g]));
+                    checkCudaErrors(cudaStreamWaitEvent(particleField.getStream()[g], particleForceFieldReady[g], 0));
+                }
+                dfloat* fMomPtrs[N_GPUS];
+                for (int g = 0; g < N_GPUS; g++){
+                    fMomPtrs[g] = devices[g].d_fMom[g];
+                }
+                particleField.simulationStep(fMomPtrs, step);
+            #endif //PARTICLE_MODEL
         }
 
         #ifdef STEP12_OVERLAP_HALOS
@@ -582,6 +603,9 @@ int main() {
             #endif
             checkCudaErrors(cudaStreamDestroy(streamsLBM[g]));
             devices[g].freeDeviceField(g);
+            #ifdef PARTICLE_MODEL
+            checkCudaErrors(cudaEventDestroy(particleForceFieldReady[g]));
+            #endif //PARTICLE_MODEL
         });
     }
 
@@ -591,12 +615,11 @@ int main() {
 
     threads.clear();
 
-    // Free particle field
-    #ifdef PARTICLE_MODEL
-        checkCudaErrors(cudaEventDestroy(particleForceFieldReady));
-        particleField.freeMemory();
-        particleField.destroyStreams();
-    #endif //PARTICLE_MODEL
+     // Free particle field
+     #ifdef PARTICLE_MODEL
+     particleField.freeMemory();
+     particleField.destroyStreams();
+     #endif //PARTICLE_MODEL
 
     return 0;
 }

@@ -171,6 +171,9 @@ class ParticlesSoA{
         __host__ void ParticlesSoA::setMethodRange(ParticleMethod method, int first, int last);
         __host__ int ParticlesSoA::getMethodCount(ParticleMethod method) const;
 
+        __host__ __device__ dfloat3* getPCenterLastPos() const;
+        __host__ __device__ dfloat3* getpCenterLastWPos() const;
+
         //void updateNodesGPUs();
         //void freeNodesAndCenters();
     private:
@@ -188,6 +191,9 @@ class ParticlesSoA{
 
         std::vector<ParticleCenter> centerStorage;
         std::vector<ParticleShape> shapeStorage;
+
+        dfloat3* pCenterLastPos;    // Last particle position
+        dfloat3* pCenterLastWPos;   // Last angular particle position
 };
 
 #endif //PARTICLE_MODEL

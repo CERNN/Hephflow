@@ -34,11 +34,30 @@
 #endif
 //#define IBM_DEBUG
 
+#define IBM_PARTICLE_UPDATE_INTERVAL (0)
+
+#define IBM_PARTICLE_UPDATE_DIST (0.0)
+
+#define IBM_MOVEMENT_DISCRETIZATION (0.5)
+
+#define IBM_EULER_UPDATE_DIST (0.0)
+#define IBM_PARTICLE_SHELL_THICKNESS (1.0)
 
 /* ------------------------ THREADS AND GRIDS FOR IBM ----------------------- */
 
 
 /* -------------------------------------------------------------------------- */
+
+// Some prints to test IBM
+//#define IBM_DEBUG
+
+#ifdef PARTICLE_MODEL
+// Border size is the number of ghost nodes in one size of z for each GPU. 
+// These nodes are used for IBM force/macroscopics update/sync
+#define MACR_BORDER_NODES (2+(int)((IBM_EULER_UPDATE_DIST+IBM_PARTICLE_SHELL_THICKNESS)+0.99999999)) 
+#else
+#define MACR_BORDER_NODES (0)
+#endif
 
 #endif //PARTICLE_MODEL
 #endif // !__IBM_VAR_H

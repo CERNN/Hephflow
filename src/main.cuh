@@ -347,6 +347,32 @@ void interfaceFree(ghostInterfaceData &ghostInterface, ghostInterfaceData &ghost
 
     #endif //A_ZZ_DIST
 
+    #ifdef LOCAL_FORCES
+        cudaFree(macroInterfaceGPU.fx.Z_0);
+        cudaFree(macroInterfaceGPU.fx.Z_1);
+        cudaFree(macroInterfaceGPU.fx.auxZ_0);
+        cudaFree(macroInterfaceGPU.fx.auxZ_1);
+
+        cudaFree(macroInterfaceGPUCopy.fx.auxZ_0);
+        cudaFree(macroInterfaceGPUCopy.fx.auxZ_1);
+
+        cudaFree(macroInterfaceGPU.fy.Z_0);
+        cudaFree(macroInterfaceGPU.fy.Z_1);
+        cudaFree(macroInterfaceGPU.fy.auxZ_0);
+        cudaFree(macroInterfaceGPU.fy.auxZ_1);
+        
+        cudaFree(macroInterfaceGPUCopy.fy.auxZ_0);
+        cudaFree(macroInterfaceGPUCopy.fy.auxZ_1);
+
+        cudaFree(macroInterfaceGPU.fz.Z_0);
+        cudaFree(macroInterfaceGPU.fz.Z_1);
+        cudaFree(macroInterfaceGPU.fz.auxZ_0);
+        cudaFree(macroInterfaceGPU.fz.auxZ_1);
+
+        cudaFree(macroInterfaceGPUCopy.fz.auxZ_0);
+        cudaFree(macroInterfaceGPUCopy.fz.auxZ_1);
+    #endif //LOCAL_FORCES
+
     if (LOAD_CHECKPOINT || CHECKPOINT_SAVE){
         cudaFreeHost(ghostInterface.h_pop.X_0);
         cudaFreeHost(ghostInterface.h_pop.X_1);
@@ -807,6 +833,31 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
     memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
 #endif //A_ZZ_DIST
+#ifdef LOCAL_FORCES
+    cudaMalloc((void **)&(macroInterfaceGPU.fx.Z_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fx.Z_1), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fx.auxZ_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fx.auxZ_1), MacroBoundarySize);
+
+    cudaMalloc((void **)&(macroInterfaceGPUCopy.fx.auxZ_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPUCopy.fx.auxZ_1), MacroBoundarySize);
+
+    cudaMalloc((void **)&(macroInterfaceGPU.fy.Z_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fy.Z_1), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fy.auxZ_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fy.auxZ_1), MacroBoundarySize);
+    
+    cudaMalloc((void **)&(macroInterfaceGPUCopy.fy.auxZ_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPUCopy.fy.auxZ_1), MacroBoundarySize);
+
+    cudaMalloc((void **)&(macroInterfaceGPU.fz.Z_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fz.Z_1), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fz.auxZ_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPU.fz.auxZ_1), MacroBoundarySize);
+
+    cudaMalloc((void **)&(macroInterfaceGPUCopy.fz.auxZ_0), MacroBoundarySize);
+    cudaMalloc((void **)&(macroInterfaceGPUCopy.fz.auxZ_1), MacroBoundarySize);
+#endif //LOCAL_FORCES
 
     if (LOAD_CHECKPOINT || CHECKPOINT_SAVE)
     {

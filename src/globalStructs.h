@@ -462,6 +462,11 @@ typedef struct macroInterfaceGPUData {
     #ifdef LAMBDA_DIST
         gpuDirection lambda;
     #endif //LAMBDA_DIST
+    #ifdef LOCAL_FORCES
+        gpuDirection fx;
+        gpuDirection fy;
+        gpuDirection fz;
+    #endif //LOCAL_FORCES
 
 } macroInterfaceGPUData;
 
@@ -737,6 +742,16 @@ struct DeviceKernelParams {
             #endif
         #endif //CONFORMATION_TENSOR
     #endif //SAVE_LOCAL_FORCES
+
+    #ifdef LOCAL_FORCES
+    gpuDirection fx_macro;
+    gpuDirection fy_macro;
+    gpuDirection fz_macro;
+
+    gpuDirection fx_macroCopy;
+    gpuDirection fy_macroCopy;
+    gpuDirection fz_macroCopy;
+    #endif //LOCAL_FORCES
     
     #ifdef CURVED_BOUNDARY_CONDITION
     CurvedBoundary** d_curvedBC;            ///< Curved boundary condition data

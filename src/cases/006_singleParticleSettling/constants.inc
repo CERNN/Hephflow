@@ -12,19 +12,19 @@ constexpr int SCALE = 1;                    // Grid scaling factor
 #ifdef TESTS
 constexpr int N_STEPS = 2500;              // Short local regression run
 #else
-constexpr int N_STEPS = 20000;             // Total simulation steps
+constexpr int N_STEPS = 2500; //20000;             // Total simulation steps
 #endif
 constexpr int INI_STEP = 0;                 // Initial step (for restarts)
 
 /* --------------------- GRID DIMENSIONS --------------------- */
 constexpr int N = 96;                      // Reference grid size
 constexpr int NX = N;                       // Grid size in X
-constexpr int NY = 160 * SCALE;             // Grid size in Y (irregular grid)
-constexpr int NZ = N;                       // Grid size in Z
+constexpr int NY = N;             // Grid size in Y (irregular grid)
+constexpr int NZ = 160 * SCALE;                       // Grid size in Z
 constexpr int NZ_TOTAL = NZ;                // Total grid size in Z (multi-GPU)
 
 /* --------------------- REFERENCE VALUES --------------------- */
-constexpr dfloat U_MAX = 0.01;              // Maximum/reference velocity
+constexpr dfloat U_MAX = 0.0;              // Maximum/reference velocity
 constexpr dfloat L = NY;                    // Reference length
 
 /* --------------------- BODY FORCES --------------------- */
@@ -48,6 +48,7 @@ __device__ const dfloat RHO_BC[4] = {RHO_0, RHO_0, RHO_0, RHO_0};
 #define BC_X_WALL
 #define BC_Y_WALL
 #define BC_Z_WALL
+// #define BC_Z_PERIODIC
 
 /* --------------------- FLUID PROPERTIES --------------------- */
 constexpr dfloat VISC = U_MAX * L / RE;     // Kinematic viscosity
@@ -71,14 +72,15 @@ constexpr dfloat MACH_NUMBER = U_MAX / 0.57735026918962; // Mach number
 #define IBM_METHOD                          // Immersed Boundary Method
 #define DEM_METHOD                          // Discrete Element Method for collisions
 #define LOCAL_FORCES                        // Compute local forces on particles
+#define PIBM_METHOD
 
 /* --------------------- PARTICLE CONFIGURATION --------------------- */
 #define NUM_PARTICLES 1                     // Number of particles
 
 /* --------------------- GRAVITY PARAMETERS --------------------- */
 constexpr dfloat GX = 0.0;                  // Gravity in X direction
-constexpr dfloat GY = -6.72e-3;              // Gravity in Y direction (settling force)
-constexpr dfloat GZ = 0.0;                  // Gravity in Z direction
+constexpr dfloat GY = 0.0;              // Gravity in Y direction (settling force)
+constexpr dfloat GZ = +6.72e-3;                  // Gravity in Z direction
 
 /* --------------------- FLUID PROPERTIES FOR PARTICLES --------------------- */
 constexpr dfloat FLUID_DENSITY = 1.0;       // Fluid density (for buoyancy)
@@ -123,3 +125,14 @@ constexpr dfloat SPHERE_SPHERE_DAMPING_CONST = (-2.0 * constexprLn(PP_REST_COEF)
 #define HAMAKER_CONST 1e-5                  // Hamaker constant (lattice units)
 
 /* ----- END CONSTANTS CONFIGURATION ----- */
+#ifdef PIBM_METHOD
+        // Define Lagrangian lattice intervals, min of 2 nodes
+        const int LAGRANGIAN_I_MAX = 2; // min 2
+        const int LAGRANGIAN_J_MAX = 2; // min 2
+        const int LAGRANGIAN_K_MAX = 2; // min 2
+
+        const int FORCE_SPREAD_X_NODES = 2; // min 1
+        const int FORCE_SPREAD_Y_NODES = 2; // min 1
+        const int FORCE_SPREAD_Z_NODES = 2; // min 1
+
+#endif //PIBM_METHOD

@@ -490,6 +490,121 @@ void updateParticleKinematics(
     updateParticlePositionImpl(particle, step);
 }
 
+__global__
+void gpuParticleMovement(
+    ParticleCenter particleCenters[NUM_PARTICLES])
+{
+    unsigned int p = threadIdx.x + blockDim.x * blockIdx.x;
+
+    if(p >= NUM_PARTICLES)
+        return;
+
+    ParticleCenter *pc = &(particleCenters[p]);
+
+    #ifdef IBM_DEBUG
+    printf("gpuParticleMovement 1 pos  x: %f y: %f z: %f\n",pc->getPos().x,pc->getPos().y,pc->getPos().z);
+    printf("gpuParticleMovement 1 vel  x: %f y: %f z: %f\n",pc->getVel().x,pc->getVel().y,pc->getVel().z);
+    printf("gpuParticleMovement 1 w  x: %f y: %f z: %f\n",pc->getW().x,pc->getW().y,pc->getW().z);
+    #endif
+    
+    
+    if(!pc->getMovable())
+        return;
+
+    #ifdef IBM_BC_X_WALL
+        pc->getPos().x +=  (pc->getVel().x * IBM_MOVEMENT_DISCRETIZATION + pc->getVelOld().x * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+    #endif //IBM_BC_X_WALL
+    #ifdef IBM_BC_X_PERIODIC
+        dfloat dx =  (pc->getVel().x * IBM_MOVEMENT_DISCRETIZATION + pc->getVelOld().x * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+        pc->getPos().x = IBM_BC_X_0 + std::fmod((dfloat)(pc->getPos().x + dx + IBM_BC_X_E - IBM_BC_X_0 - IBM_BC_X_0) , (dfloat)(IBM_BC_X_E - IBM_BC_X_0)); 
+    #endif //IBM_BC_X_PERIODIC
+
+    #ifdef IBM_BC_Y_WALL
+        pc->getPos().y +=  (pc->getVel().y * IBM_MOVEMENT_DISCRETIZATION + pc->getVelOld().y * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+    #endif //IBM_BC_Y_WALL
+    #ifdef IBM_BC_Y_PERIODIC
+        dfloat dy =  (pc->getVel().y * IBM_MOVEMENT_DISCRETIZATION + pc->getVelOld().y * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+        pc->getPos().y = IBM_BC_Y_0 + std::fmod((dfloat)(pc->getPos().y + dy + IBM_BC_Y_E - IBM_BC_Y_0 - IBM_BC_Y_0) , (dfloat)(IBM_BC_Y_E - IBM_BC_Y_0));
+    #endif //IBM_BC_Y_PERIODIC
+
+    #ifdef IBM_BC_Z_WALL
+        pc->getPos().z +=  (pc->getVel().z * IBM_MOVEMENT_DISCRETIZATION + pc->getVelOld().z * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+    #endif //IBM_BC_Z_WALL
+    #ifdef IBM_BC_Z_PERIODIC
+        dfloat dz =  (pc->getVel().z * IBM_MOVEMENT_DISCRETIZATION + pc->getVelOld().z * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+        pc->getPos().z = IBM_BC_Z_0 + std::fmod((dfloat)(pc->getPos().z + dz + IBM_BC_Z_E - IBM_BC_Z_0 - IBM_BC_Z_0) , (dfloat)(IBM_BC_Z_E - IBM_BC_Z_0)); 
+    #endif //IBM_BC_Z_PERIODIC
+
+    // pc->w_avg.x = (pc->w.x   * IBM_MOVEMENT_DISCRETIZATION + pc->w_old.x   * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+    // pc->w_avg.y = (pc->w.y   * IBM_MOVEMENT_DISCRETIZATION + pc->w_old.y   * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+    // pc->w_avg.z = (pc->w.z   * IBM_MOVEMENT_DISCRETIZATION + pc->w_old.z   * (1.0 - IBM_MOVEMENT_DISCRETIZATION));
+    // pc->w_pos.x += pc->w_avg.x;
+    // pc->w_pos.y += pc->w_avg.y;
+    // pc->w_pos.z += pc->w_avg.z;
+
+    pc->setWAvgX(
+        pc->getWX() * IBM_MOVEMENT_DISCRETIZATION +
+        pc->getWOldX() * (1.0 - IBM_MOVEMENT_DISCRETIZATION)
+    );
+    
+    pc->setWAvgY(
+        pc->getWY() * IBM_MOVEMENT_DISCRETIZATION +
+        pc->getWOldY() * (1.0 - IBM_MOVEMENT_DISCRETIZATION)
+    );
+    
+    pc->setWAvgZ(
+        pc->getWZ() * IBM_MOVEMENT_DISCRETIZATION +
+        pc->getWOldZ() * (1.0 - IBM_MOVEMENT_DISCRETIZATION)
+    );
+
+    pc->setWPosX(pc->getWPosX() + pc->getWAvgX());
+    pc->setWPosY(pc->getWPosY() + pc->getWAvgY());
+    pc->setWPosZ(pc->getWPosZ() + pc->getWAvgZ());
+
+
+    #ifdef IBM_DEBUG
+    printf("gpuParticleMovement 2 pos  x: %f y: %f z: %f\n",pc->getPos().x,pc->getPos().y,pc->getPos().z);
+    printf("gpuParticleMovement 2 vel  x: %f y: %f z: %f\n",pc->getVel().x,pc->getVel().y,pc->getVel().z);
+    printf("gpuParticleMovement 2 w  x: %f y: %f z: %f\n",pc->getW().x,pc->getW().y,pc->getW().z);
+    #endif
+
+
+    //update orientation vector
+    const dfloat w_norm = sqrt((pc->getWAvgX() * pc->getWAvgX()) 
+                             + (pc->getWAvgY() * pc->getWAvgY()) 
+                             + (pc->getWAvgZ() * pc->getWAvgZ()));
+    const dfloat q0 = cos(0.5*w_norm);
+    const dfloat qi = (pc->getWAvgX()/w_norm) * sin (0.5*w_norm);
+    const dfloat qj = (pc->getWAvgY()/w_norm) * sin (0.5*w_norm);
+    const dfloat qk = (pc->getWAvgZ()/w_norm) * sin (0.5*w_norm);
+    const dfloat tq0m1 = (q0*q0) - 0.5;
+
+    dfloat x_vec = pc->getSemiAxis1X() - pc->getPosOldX();
+    dfloat y_vec = pc->getSemiAxis1Y() - pc->getPosOldY();
+    dfloat z_vec = pc->getSemiAxis1Z() - pc->getPosOldZ();
+
+    
+    pc->setSemiAxis1X(pc->getPos().x + 2 * (   (tq0m1 + (qi*qi))*x_vec + ((qi*qj) - (q0*qk))*y_vec + ((qi*qk) + (q0*qj))*z_vec));
+    pc->setSemiAxis1Y(pc->getPos().y + 2 * ( ((qi*qj) + (q0*qk))*x_vec +   (tq0m1 + (qj*qj))*y_vec + ((qj*qk) - (q0*qi))*z_vec));
+    pc->setSemiAxis1Z(pc->getPos().z + 2 * ( ((qi*qj) - (q0*qj))*x_vec + ((qj*qk) + (q0*qi))*y_vec +   (tq0m1 + (qk*qk))*z_vec));
+
+    x_vec = pc->getSemiAxis2X() - pc->getPosOldX();
+    y_vec = pc->getSemiAxis2Y() - pc->getPosOldY();
+    z_vec = pc->getSemiAxis2Z() - pc->getPosOldZ();
+
+    pc->setSemiAxis2X(pc->getPos().x +  2 * (   (tq0m1 + (qi*qi))*x_vec + ((qi*qj) - (q0*qk))*y_vec + ((qi*qk) + (q0*qj))*z_vec));
+    pc->setSemiAxis2Y(pc->getPos().y +  2 * ( ((qi*qj) + (q0*qk))*x_vec +   (tq0m1  + (qj*qj))*y_vec + ((qj*qk) - (q0*qi))*z_vec));
+    pc->setSemiAxis2Z(pc->getPos().z +  2 * ( ((qi*qj) - (q0*qj))*x_vec + ((qj*qk) + (q0*qi))*y_vec +   (tq0m1  + (qk*qk))*z_vec));
+
+    x_vec = pc->getSemiAxis3X() - pc->getPosOldX();
+    y_vec = pc->getSemiAxis3Y() - pc->getPosOldY();
+    z_vec = pc->getSemiAxis3Z() - pc->getPosOldZ();
+
+    pc->setSemiAxis3X(pc->getPos().x +  2 * (   (tq0m1 + (qi*qi))*x_vec + ((qi*qj) - (q0*qk))*y_vec + ((qi*qk) + (q0*qj))*z_vec));
+    pc->setSemiAxis3X(pc->getPos().y +  2 * ( ((qi*qj) + (q0*qk))*x_vec +   (tq0m1  + (qj*qj))*y_vec + ((qj*qk) - (q0*qi))*z_vec));
+    pc->setSemiAxis3X(pc->getPos().z +  2 * ( ((qi*qj) - (q0*qj))*x_vec + ((qj*qk) + (q0*qi))*y_vec +   (tq0m1  + (qk*qk))*z_vec));
+
+}
 
 __host__ __device__
 dfloat3 updateSemiAxis(

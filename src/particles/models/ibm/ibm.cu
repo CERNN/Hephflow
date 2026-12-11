@@ -139,10 +139,11 @@ void exportIbmNodeDebug(
 #endif
 
 #ifndef IBM_UNIT_TEST
+
 void ibmSimulation(
     ParticlesSoA* particles,
-    dfloat *fMom,
-    cudaStream_t streamParticles,
+    dfloat* const* fMom,
+    cudaStream_t *streamParticles,
     unsigned int step
 ){
     if (particles == nullptr) {
@@ -150,17 +151,23 @@ void ibmSimulation(
         return;
     }
 
-    checkCudaErrors(cudaSetDevice(GPU_INDEX));
-    const unsigned int threadsNodesIBM = 64;
-    IbmNodesSoA* nodesSoA = particles->getNodesSoA();
-    const unsigned int pNumNodes = nodesSoA->getNumNodes();
-    if (pNumNodes == 0) return;
-    const unsigned int gridNodesIBM =
-        (pNumNodes + threadsNodesIBM - 1) / threadsNodesIBM;
-    const IbmNodesView nodes = nodesSoA->getView();
-
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
+    unsigned int threadsNodesIBM = 64;
+    unsigned int gridNodesIBM[N_GPUS];
+    IbmNodesView nodes[N_GPUS];
     ParticleCenter* pArray = particles->getPCenterArray();
-    ibmPrepareNodes<<<gridNodesIBM, threadsNodesIBM, 0, streamParticles>>>(nodes, pArray);
+    
+    for (int g = 0; g < N_GPUS; g++) {
+        checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+        IbmNodesSoA* nodesSoA = &particles->getNodesSoA()[g];
+        nodes[g] = nodesSoA->getView();
+        const unsigned int pNumNodes = nodes[g].numNodes;
+        gridNodesIBM[g] = (pNumNodes + threadsNodesIBM - 1) / threadsNodesIBM;
+        if (gridNodesIBM[g] > 0)
+            ibmPrepareNodes<<<gridNodesIBM[g], threadsNodesIBM, 0, streamParticles[g]>>>(nodes[g], pArray, g);
+        cudaStreamSynchronize(streamParticles[g]);
+    }
+
     IbmNodeDebugRecord* d_debugRecords = nullptr;
     #ifdef PARTICLE_FORCE_DEBUG
     std::vector<IbmNodeDebugRecord> debugRecords;
@@ -170,9 +177,19 @@ void ibmSimulation(
     }
     #endif
 
+    MultiGpuFMom fMomAll;
+    for (int g = 0; g < N_GPUS; g++) {
+        fMomAll.ptr[g] = fMom[g];
+    }
+
     for (int iteration = 0; iteration < IBM_MAX_ITERATION; ++iteration) {
-        ibmForceInterpolationSpread<<<gridNodesIBM, threadsNodesIBM, 0, streamParticles>>>(
-            nodes, pArray, fMom, step, d_debugRecords);
+         for (int g = 0; g < N_GPUS; g++) {
+            checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+            if (gridNodesIBM[g] > 0)
+                ibmForceInterpolationSpread<<<gridNodesIBM[g], threadsNodesIBM, 0, streamParticles[g]>>>(
+                    nodes[g], pArray, fMomAll, d_debugRecords, g);
+            cudaStreamSynchronize(streamParticles[g]);
+         }
 
         #ifdef PARTICLE_FORCE_DEBUG
         if (d_debugRecords != nullptr) {
@@ -187,8 +204,13 @@ void ibmSimulation(
 
         // Same-stream launch ordering guarantees that spreading is complete
         // before the next iteration reinterpolates the predicted velocity.
-        ibmSpreadForceCorrection<<<gridNodesIBM, threadsNodesIBM, 0, streamParticles>>>(
-            nodes, fMom);
+        for (int g = 0; g < N_GPUS; g++) {
+            checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+            if (gridNodesIBM[g] > 0)
+                ibmSpreadForceCorrection<<<gridNodesIBM[g], threadsNodesIBM, 0, streamParticles[g]>>>(
+                    nodes[g], fMomAll, g);
+            cudaStreamSynchronize(streamParticles[g]);
+        }
     }
 
     #ifdef PARTICLE_FORCE_DEBUG
@@ -198,7 +220,7 @@ void ibmSimulation(
 #endif
 
 __global__ 
-void ibmPrepareNodes(IbmNodesView particlesNodes, ParticleCenter* pArray)
+void ibmPrepareNodes(IbmNodesView particlesNodes, ParticleCenter* pArray, int n_gpu)
 {
     const unsigned int idx = threadIdx.x + blockDim.x * blockIdx.x;
     if (idx >= particlesNodes.numNodes) return;
@@ -249,9 +271,10 @@ void ibmPrepareNodes(IbmNodesView particlesNodes, ParticleCenter* pArray)
         #endif
     }
 
-    const dfloat markerPosition[3] = {pos.x[idx], pos.y[idx], pos.z[idx]};
+    const dfloat markerPosition[3] = {pos.x[idx], pos.y[idx], pos.z[idx]-(NZ/N_GPUS * n_gpu)};
     if (!isfinite(markerPosition[0]) || !isfinite(markerPosition[1]) ||
         !isfinite(markerPosition[2])) return;
+    
 
     const int3 base = make_int3(
         static_cast<int>(floor(markerPosition[0])) - P_DIST + 1,
@@ -272,9 +295,9 @@ __global__
 void ibmForceInterpolationSpread(
     IbmNodesView particlesNodes,
     ParticleCenter *pArray,
-    dfloat *fMom,
-    unsigned int step,
-    IbmNodeDebugRecord* debugRecords
+    MultiGpuFMom fMomAll,
+    IbmNodeDebugRecord* debugRecords,
+    int n_gpu
 ){
 
     int i = threadIdx.x + blockDim.x * blockIdx.x;
@@ -313,9 +336,17 @@ void ibmForceInterpolationSpread(
     // Prepared once per time step and shared by interpolation and spreading.
     const int3 cachedBase = particlesNodes.stencilBase[i];
     const int posBase[3] = {
-        cachedBase.x, cachedBase.y, cachedBase.z
+        cachedBase.x, cachedBase.y, cachedBase.z 
     };
 
+    // Maximum position to interpolate in Z, used for maxIdx in Z
+    int zMaxIdxPos = (n_gpu == N_GPUS-1 ? (NZ/N_GPUS) : (NZ/N_GPUS)+MACR_BORDER_NODES);
+    // Minimum position to interpolate in Z, used for minIdx in Z
+    int zMinIdxPos = (n_gpu == 0 ? 0 : -MACR_BORDER_NODES);
+    #ifdef IBM_BC_Z_PERIODIC
+        zMinIdxPos = -MACR_BORDER_NODES;
+        zMaxIdxPos = NZ+MACR_BORDER_NODES;
+    #endif
    
     // Maximum stencil index for each direction xyz ("index" to stop)
     const int maxIdx[3] = {
@@ -334,7 +365,7 @@ void ibmForceInterpolationSpread(
         #endif //BC_Y_PERIODIC
         , 
         #ifdef BC_Z_WALL 
-            ((posBase[2]+P_DIST*2-1) < (int)NZ)? P_DIST*2-1 : ((int)NZ-1-posBase[2])
+            ((posBase[2]+P_DIST*2-1) < zMaxIdxPos)? P_DIST*2-1 : ((int)zMaxIdxPos-1-posBase[2])
         #endif //BC_Z_WALL
         #ifdef BC_Z_PERIODIC
             P_DIST*2-1
@@ -358,7 +389,7 @@ void ibmForceInterpolationSpread(
         #endif //BC_Y_PERIODIC
         , 
         #ifdef BC_Z_WALL 
-            (posBase[2] >= 0)? 0 : -posBase[2]
+            (posBase[2] >= zMinIdxPos)? 0 : zMinIdxPos-posBase[2]
         #endif //BC_Z_WALL
         #ifdef BC_Z_PERIODIC
             0
@@ -438,18 +469,30 @@ void ibmForceInterpolationSpread(
     dfloat uy_calc = 0;
     dfloat uz_calc = 0;
 
+    
+
     // Interpolation (zyx for memory locality)
     for (int zk = minIdx[2]; zk <= maxIdx[2]; zk++) // z
     {
         int zg = posBase[2] + zk;
+        int zGlobal = zg + (NZ/N_GPUS) * n_gpu;
 
+        // #ifdef BC_Z_WALL
+        //     if (zg < 0 || zg >= (NZ/N_GPUS)) continue;
+        //     zz = zg;
+        // #endif
         #ifdef BC_Z_WALL
-            if (zg < 0 || zg >= NZ) continue;
-            zz = zg;
+            if (zGlobal < 0 || zGlobal >= NZ) continue;
         #endif
         #ifdef BC_Z_PERIODIC
-            zz = ((zg % NZ) + NZ) % NZ;
+            zGlobal = ((zGlobal % NZ) + NZ) % NZ;
+            // zz = ((zg % NZ) + NZ) % NZ;
         #endif
+
+        // Descobre a GPU dona da fatia zGlobal e o índice Z local dentro dela
+        const int targetGpu = zGlobal / (NZ/N_GPUS);
+        const int zz = zGlobal % (NZ/N_GPUS);
+        const dfloat* targetFMom = fMomAll.ptr[targetGpu];
 
         for (int yj = minIdx[1]; yj <= maxIdx[1]; yj++) // y
         {
@@ -492,7 +535,7 @@ void ibmForceInterpolationSpread(
                 const size_t momIdx_fy = blockMomentBase + M_FY_INDEX * BLOCK_LBM_SIZE;
                 const size_t momIdx_fz = blockMomentBase + M_FZ_INDEX * BLOCK_LBM_SIZE;
 
-                const dfloat rhoNode = RHO_0 + fMom[momIdx_rho];
+                const dfloat rhoNode = RHO_0 + targetFMom[momIdx_rho];
                 if (!isfinite(rhoNode) || rhoNode <= 1.0e-6_df) {
                     invalidEulerianState = true;
                     continue;
@@ -502,12 +545,29 @@ void ibmForceInterpolationSpread(
                 // The collision operator changes physical velocity by F/rho,
                 // so use that response to predict the velocity seen by the
                 // next interpolation without modifying M_U in place.
-                const dfloat uxPredicted = fMom[momIdx_ux] / F_M_I_SCALE +
-                    (fMom[momIdx_fx] - FX) / rhoNode;
-                const dfloat uyPredicted = fMom[momIdx_uy] / F_M_I_SCALE +
-                    (fMom[momIdx_fy] - FY) / rhoNode;
-                const dfloat uzPredicted = fMom[momIdx_uz] / F_M_I_SCALE +
-                    (fMom[momIdx_fz] - FZ) / rhoNode;
+                const dfloat uxPredicted = targetFMom[momIdx_ux] / F_M_I_SCALE +
+                        (targetFMom[momIdx_fx] - FX) / rhoNode;
+                const dfloat uyPredicted = targetFMom[momIdx_uy] / F_M_I_SCALE +
+                        (targetFMom[momIdx_fy] - FY) / rhoNode;
+                const dfloat uzPredicted = targetFMom[momIdx_uz] / F_M_I_SCALE +
+                        (targetFMom[momIdx_fz] - FZ) / rhoNode; 
+
+                // rhoNode = RHO_0 + fMom[momIdx_rho];
+                // if (!isfinite(rhoNode) || rhoNode <= 1.0e-6_df) {
+                //     invalidEulerianState = true;
+                //     continue;
+                // }
+
+                // // M_F contains the force accumulated by previous MDF stages.
+                // // The collision operator changes physical velocity by F/rho,
+                // // so use that response to predict the velocity seen by the
+                // // next interpolation without modifying M_U in place.
+                // uxPredicted = fMom[momIdx_ux] / F_M_I_SCALE +
+                //     (fMom[momIdx_fx] - FX) / rhoNode;
+                // uyPredicted = fMom[momIdx_uy] / F_M_I_SCALE +
+                //     (fMom[momIdx_fy] - FY) / rhoNode;
+                // uzPredicted = fMom[momIdx_uz] / F_M_I_SCALE +
+                //     (fMom[momIdx_fz] - FZ) / rhoNode;
 
                 #ifdef EXTERNAL_DUCT_BC
                     dfloat pos_r_i = (xx - DUCT_CENTER_X)*(xx - DUCT_CENTER_X) + (yy - DUCT_CENTER_Y)*(yy - DUCT_CENTER_Y);
@@ -533,8 +593,6 @@ void ibmForceInterpolationSpread(
             }
         }
     }
-
-
 
     // Load position of particle center
     const dfloat x_pc = pc_i->getPosX();
@@ -661,7 +719,8 @@ void ibmForceInterpolationSpread(
 __global__
 void ibmSpreadForceCorrection(
     IbmNodesView particlesNodes,
-    dfloat *fMom
+    MultiGpuFMom fMomAll,
+    int n_gpu
 ) {
     const int i = threadIdx.x + blockDim.x * blockIdx.x;
     if (i >= particlesNodes.numNodes) return;
@@ -692,13 +751,19 @@ void ibmSpreadForceCorrection(
 
     for (int zk = 0; zk < stencilWidth; ++zk) {
         const int zg = posBase[2] + zk;
-        int zz;
+        // int zz;
+        int zGlobal = zg + (NZ/N_GPUS) * n_gpu;
+        
         #ifdef BC_Z_WALL
-            if (zg < 0 || zg >= NZ_TOTAL) continue;
-            zz = zg;
+            if (zGlobal < 0 || zGlobal >= NZ) continue;
         #else
-            zz = ((zg % NZ_TOTAL) + NZ_TOTAL) % NZ_TOTAL;
+            zGlobal = ((zGlobal % NZ_TOTAL) + NZ_TOTAL) % NZ_TOTAL;
+            // zz = ((zg % NZ_TOTAL) + NZ_TOTAL) % NZ_TOTAL;
         #endif
+
+        const int targetGpu = zGlobal / (NZ/N_GPUS);
+        const int zz = zGlobal % (NZ/N_GPUS);
+        dfloat* targetFMom = fMomAll.ptr[targetGpu];
 
         for (int yj = 0; yj < stencilWidth; ++yj) {
             const int yg = posBase[1] + yj;
@@ -738,9 +803,9 @@ void ibmSpreadForceCorrection(
 
                 // deltaForce is the force on the particle. Apply the equal
                 // and opposite correction to the Eulerian fluid.
-                atomicAdd(&fMom[fxIndex], -correction.x * weight);
-                atomicAdd(&fMom[fyIndex], -correction.y * weight);
-                atomicAdd(&fMom[fzIndex], -correction.z * weight);
+                atomicAdd(&targetFMom[fxIndex], -correction.x * weight);
+                atomicAdd(&targetFMom[fyIndex], -correction.y * weight);
+                atomicAdd(&targetFMom[fzIndex], -correction.z * weight);
             }
         }
     }

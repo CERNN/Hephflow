@@ -695,6 +695,32 @@ typedef struct deviceField{
                 #endif
             #endif //CONFORMATION_TENSOR
         #endif //SAVE_LOCAL_FORCES
+
+        #ifdef LOCAL_FORCES
+        params.fx_macro.Z_0 = macroInterfaceGPU[g].fx.Z_0;
+        params.fx_macro.Z_1 = macroInterfaceGPU[g].fx.Z_1;
+        params.fx_macro.auxZ_0 = macroInterfaceGPU[g].fx.auxZ_0;
+        params.fx_macro.auxZ_1 = macroInterfaceGPU[g].fx.auxZ_1;
+
+        params.fx_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].fx.auxZ_0;
+        params.fx_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].fx.auxZ_1;
+
+        params.fy_macro.Z_0 = macroInterfaceGPU[g].fy.Z_0;
+        params.fy_macro.Z_1 = macroInterfaceGPU[g].fy.Z_1;
+        params.fy_macro.auxZ_0 = macroInterfaceGPU[g].fy.auxZ_0;
+        params.fy_macro.auxZ_1 = macroInterfaceGPU[g].fy.auxZ_1;
+
+        params.fy_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].fy.auxZ_0;
+        params.fy_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].fy.auxZ_1;
+
+        params.fz_macro.Z_0 = macroInterfaceGPU[g].fz.Z_0;
+        params.fz_macro.Z_1 = macroInterfaceGPU[g].fz.Z_1;
+        params.fz_macro.auxZ_0 = macroInterfaceGPU[g].fz.auxZ_0;
+        params.fz_macro.auxZ_1 = macroInterfaceGPU[g].fz.auxZ_1;
+
+        params.fz_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].fz.auxZ_0;
+        params.fz_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].fz.auxZ_1;
+        #endif //LOCAL_FORCES
         
         #ifdef CURVED_BOUNDARY_CONDITION
         params.d_curvedBC = d_curvedBC[g];
@@ -866,6 +892,26 @@ typedef struct deviceField{
             MacroHaloSize, streamLBM
         ));
 
+        // #ifndef LOCAL_FORCES
+        // checkCudaErrors(cudaMemcpyPeerAsync(
+        //     dstIface.fx.auxZ_1, GPUS_TO_USE[gNext],
+        //     allDevices[g].macroInterfaceGPU[g].fx.Z_1, GPUS_TO_USE[g],
+        //     MacroHaloSize, streamLBM
+        // ));
+        
+        // checkCudaErrors(cudaMemcpyPeerAsync(
+        //     dstIface.fy.auxZ_1, GPUS_TO_USE[gNext],
+        //     allDevices[g].macroInterfaceGPU[g].fy.Z_1, GPUS_TO_USE[g],
+        //     MacroHaloSize, streamLBM
+        // ));
+        
+        // checkCudaErrors(cudaMemcpyPeerAsync(
+        //     dstIface.fz.auxZ_1, GPUS_TO_USE[gNext],
+        //     allDevices[g].macroInterfaceGPU[g].fz.Z_1, GPUS_TO_USE[g],
+        //     MacroHaloSize, streamLBM
+        // ));
+        // #endif //
+
         #ifdef SECOND_DIST
         checkCudaErrors(cudaMemcpyPeerAsync(
             dstIface.g.auxZ_1, GPUS_TO_USE[gNext],
@@ -954,6 +1000,8 @@ typedef struct deviceField{
             MacroHaloSize, streamLBM
         ));
         #endif //PHI_DIST
+
+
     }
 
     void sendMacroBottomToPrev(int g, deviceField* allDevices, cudaStream_t streamLBM, bool stepParity)
@@ -991,7 +1039,27 @@ typedef struct deviceField{
             dstIface.uz.auxZ_0, GPUS_TO_USE[g],
             allDevices[gNext].macroInterfaceGPU[gNext].uz.Z_0, GPUS_TO_USE[gNext],
             MacroHaloSize, streamLBM
-        ));        
+        ));       
+        
+        #ifdef LOCAL_FORCES
+        checkCudaErrors(cudaMemcpyPeerAsync(
+            dstIface.fx.auxZ_0, GPUS_TO_USE[g],
+            allDevices[gNext].macroInterfaceGPU[gNext].fx.Z_0, GPUS_TO_USE[gNext],
+            MacroHaloSize, streamLBM
+        ));
+
+        checkCudaErrors(cudaMemcpyPeerAsync(
+            dstIface.fy.auxZ_0, GPUS_TO_USE[g],
+            allDevices[gNext].macroInterfaceGPU[gNext].fy.Z_0, GPUS_TO_USE[gNext],
+            MacroHaloSize, streamLBM
+        ));
+
+        checkCudaErrors(cudaMemcpyPeerAsync(
+            dstIface.fz.auxZ_0, GPUS_TO_USE[g],
+            allDevices[gNext].macroInterfaceGPU[gNext].fz.Z_0, GPUS_TO_USE[gNext],
+            MacroHaloSize, streamLBM
+        )); 
+        #endif //LOCAL_FORCES
 
         #ifdef SECOND_DIST
         checkCudaErrors(cudaMemcpyPeerAsync(
@@ -1306,8 +1374,11 @@ typedef struct deviceField{
 
     void halfStepKernels(dim3 gridBlock, dim3 threadBlock, size_t step, int g, int slice, cudaStream_t stream){
         checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+        int zStart = g * slice;
+        int zEnd   = (g == N_GPUS - 1) ? NZ : zStart + slice;
+        size_t localNZ = zEnd - zStart;
         #ifdef LOCAL_FORCES
-            gpuResetMacroForcesDeviceField(gridBlock, threadBlock, g, stream);
+            gpuResetMacroForcesDeviceField(gridBlock, threadBlock, g, stream, localNZ);
             CHECK_KERNEL_ERR("Force Reset kernel");
         #endif //LOCAL_FORCES
         #ifdef CURVED_BOUNDARY_CONDITION
@@ -1325,8 +1396,8 @@ typedef struct deviceField{
     }
     
     #ifdef LOCAL_FORCES
-    void gpuResetMacroForcesDeviceField(dim3 gridBlock, dim3 threadBlock, int g, cudaStream_t stream){
-        gpuResetMacroForces<<<gridBlock, threadBlock, 0, stream>>>(d_fMom[g]);
+    void gpuResetMacroForcesDeviceField(dim3 gridBlock, dim3 threadBlock, int g, cudaStream_t stream, size_t localNZ){
+        gpuResetMacroForces<<<gridBlock, threadBlock, 0, stream>>>(d_fMom[g], localNZ);
     }
     #endif //LOCAL_FORCES
 

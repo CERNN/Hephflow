@@ -21,6 +21,7 @@
 #include "../../../include/errorDef.h"
 #include "../../../saveData.cuh"
 #include "../../class/Particle.cuh"
+#include "../ibm/ibmNodes.cuh"
 
 #ifndef PARTICLE_ROTATION_SUBSTEPS
 #define PARTICLE_ROTATION_SUBSTEPS 1
@@ -80,6 +81,16 @@ void updateParticlePosition(
 );
 
 /**
+*   @brief Update particles positions
+*   
+*   @param particleCenters: particles center to update
+*/
+__global__
+void gpuParticleMovement(
+    ParticleCenter particleCenters[NUM_PARTICLES]
+);
+
+/**
  * @brief Advance particle velocity, rotation, position, and oriented geometry
  *        in one per-particle kernel.
  */
@@ -88,6 +99,7 @@ void updateParticleKinematics(
     ParticleCenter* pArray,
     unsigned int step
 );
+
 
 /**
  * @brief Update the semi-axis positions using cumulative rotation and original offsets.

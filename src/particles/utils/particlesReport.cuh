@@ -63,7 +63,7 @@ void printParticlesInfo(ParticlesSoA particles, unsigned int step);
 
 void collectAndExportWallForces(
     ParticleWallForces* d_pwForces,
-    unsigned int step
+    unsigned int step, int g
 );
 
 #endif //PARTICLE_MODEL

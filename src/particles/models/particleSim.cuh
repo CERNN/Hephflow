@@ -30,7 +30,7 @@
  */
 void particleSimulation(
     ParticlesSoA *particles,
-    dfloat *fMom,
+    dfloat* const* fMom,
     cudaStream_t *streamParticles,
     ParticleWallForces *d_pwForces,
     unsigned int step

@@ -122,6 +122,8 @@ __host__ __device__ dfloat3* ParticlesSoA::getPibmForceArray() const {return thi
 __host__ __device__ dfloat3* ParticlesSoA::getPibmForceCorrectionArray() const {return this->pibmForceCorrectionArray;}
 __host__ bool ParticlesSoA::hasParticleCollisions() const {return this->particleCollisionsEnabled;}
 __host__ bool ParticlesSoA::hasWallCollisions() const {return this->wallCollisionsEnabled;}
+__host__ __device__ dfloat3* ParticlesSoA::getPCenterLastPos() const {return this->pCenterLastPos;}
+__host__ __device__ dfloat3* ParticlesSoA::getpCenterLastWPos() const {return this->pCenterLastWPos;}
 
 __host__
 const MethodRange& ParticlesSoA::getMethodRange(ParticleMethod method) const {
@@ -208,7 +210,7 @@ __host__ void ParticlesSoA::updateParticlesAsSoA(Particle* particles){
         return;
     }
 
-    checkCudaErrors(cudaSetDevice(0));
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
 
     unsigned int totalIbmNodes = 0;
 
@@ -227,18 +229,25 @@ __host__ void ParticlesSoA::updateParticlesAsSoA(Particle* particles){
     fflush(stdout);
 
     printf("Allocating particles in GPU... \t"); fflush(stdout);
-
-    this->nodesSoA[0].allocateMemory(totalIbmNodes);
+;
+    for(int g = 0; g < N_GPUS; g++){
+        checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+        this->nodesSoA[g].allocateMemory(totalIbmNodes);
+    }
 
     printf("Success \n"); fflush(stdout);
 
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
     checkCudaErrors(cudaMallocManaged((void**)&this->pCenterArray,       sizeof(ParticleCenter) * NUM_PARTICLES));
-    checkCudaErrors(cudaMalloc((void**)&this->collisionDataArray,        sizeof(CollisionData)  * NUM_PARTICLES));
-    checkCudaErrors(cudaMalloc((void**)&this->pShape,                    sizeof(ParticleShape)  * NUM_PARTICLES));
+    checkCudaErrors(cudaMallocManaged((void**)&this->collisionDataArray,        sizeof(CollisionData)  * NUM_PARTICLES));
+    checkCudaErrors(cudaMallocManaged((void**)&this->pShape,                    sizeof(ParticleShape)  * NUM_PARTICLES));
     checkCudaErrors(cudaMallocManaged((void**)&this->pMethod,            sizeof(ParticleMethod) * NUM_PARTICLES));
-    checkCudaErrors(cudaMalloc((void**)&this->collisionFlags,            sizeof(unsigned char)  * NUM_PARTICLES));
-    checkCudaErrors(cudaMalloc((void**)&this->pibmForceArray,            sizeof(dfloat3)         * NUM_PARTICLES));
-    checkCudaErrors(cudaMalloc((void**)&this->pibmForceCorrectionArray,  sizeof(dfloat3)         * NUM_PARTICLES));
+    checkCudaErrors(cudaMallocManaged((void**)&this->collisionFlags,            sizeof(unsigned char)  * NUM_PARTICLES));
+    checkCudaErrors(cudaMallocManaged((void**)&this->pibmForceArray,            sizeof(dfloat3)         * NUM_PARTICLES));
+    checkCudaErrors(cudaMallocManaged((void**)&this->pibmForceCorrectionArray,  sizeof(dfloat3)         * NUM_PARTICLES));
+
+    this->pCenterLastPos = (dfloat3*)malloc(sizeof(dfloat3)*NUM_PARTICLES);
+    this->pCenterLastWPos = (dfloat3*)malloc(sizeof(dfloat3) * NUM_PARTICLES);
 
     if (!this->pCenterArray || !this->collisionDataArray ||
         !this->pShape || !this->pMethod || !this->collisionFlags ||
@@ -257,7 +266,8 @@ __host__ void ParticlesSoA::updateParticlesAsSoA(Particle* particles){
         int firstIndex = -1;
         int lastIndex = -1;
 
-        for (int p = 0; p < NUM_PARTICLES; ++p) {     
+        for (int p = 0; p < NUM_PARTICLES; ++p) {    
+            checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0])); 
             if (particles[p].getMethod() != method)
                 continue;
             ParticleCenter* pc = particles[p].getPCenter();
@@ -268,6 +278,8 @@ __host__ void ParticlesSoA::updateParticlesAsSoA(Particle* particles){
             }
 
             this->pCenterArray[p]       = *pc;
+            this->pCenterLastPos[p] = pc->getPos();
+            this->pCenterLastWPos[p] = pc->getW_pos();
             this->pCenterArray[p].bindCollisionData(&this->collisionDataArray[p]);
             collisionDataHost[p]        = CollisionData();
             shapeHost[p]                = *(particles[p].getShape());
@@ -281,7 +293,11 @@ __host__ void ParticlesSoA::updateParticlesAsSoA(Particle* particles){
                 wallCollisionsEnabled = true;
             }
             if (usesResolvedIbmMarkers(method))
-                this->nodesSoA[0].copyNodesFromParticle(&particles[p], p, this->pCenterArray, 0);
+                for(int g = 0; g < N_GPUS; g++){
+                    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g])); 
+                    this->nodesSoA[g].copyNodesFromParticle(&particles[p], p, this->pCenterArray, g);
+                }
+            checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
             if (firstIndex == -1) firstIndex = p;
             lastIndex = p;
         }
@@ -289,7 +305,7 @@ __host__ void ParticlesSoA::updateParticlesAsSoA(Particle* particles){
               this->setMethodRange(method, firstIndex, lastIndex);
         }
      };
-
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0])); 
     insertByMethod(IBM);
     insertByMethod(PIBM);
     insertByMethod(TRACER);
@@ -301,6 +317,127 @@ __host__ void ParticlesSoA::updateParticlesAsSoA(Particle* particles){
         sizeof(unsigned char) * NUM_PARTICLES, cudaMemcpyHostToDevice));
     checkCudaErrors(cudaMemset(this->pibmForceArray, 0, sizeof(dfloat3) * NUM_PARTICLES));
     checkCudaErrors(cudaMemset(this->pibmForceCorrectionArray, 0, sizeof(dfloat3) * NUM_PARTICLES));
+
+    printf("Success update complte\n"); fflush(stdout);
+}
+
+void ParticlesSoA::updateNodesGPUs(){
+    // No need to update for 1 GPU
+    if(N_GPUS == 1)
+        return;
+
+    for(int i = 0; i < NUM_PARTICLES; i++){
+        checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
+        if(!this->pCenterArray[i].getMovable())
+            continue;
+
+        dfloat3 pos_p = this->pCenterArray[i].getPos();
+        dfloat3 last_pos = this->pCenterLastPos[i];
+        dfloat3 w_pos = this->pCenterArray[i].getW_pos();
+        dfloat3 last_w_pos = this->pCenterLastWPos[i];
+        dfloat3 diff_w_pos = dfloat3(w_pos.x-last_w_pos.x, w_pos.y-last_w_pos.y, w_pos.z-last_w_pos.z);
+        dfloat radius = this->pCenterArray[i].getRadius();
+
+        dfloat min_pos = myMin(pos_p.z,last_pos.z) - (radius - BREUGEM_PARAMETER);
+        dfloat max_pos = myMax(pos_p.z,last_pos.z) + (radius - BREUGEM_PARAMETER);
+        int min_gpu = (int)(min_pos+NZ_TOTAL)/((NZ/N_GPUS))-N_GPUS;
+        int max_gpu = (int)(max_pos/(NZ/N_GPUS));
+
+        // Translation
+        dfloat diff_z = (pos_p.z-last_pos.z);
+        if (diff_z < 0)
+            diff_z = -diff_z;
+        // Maximum rotation
+        diff_z += (radius-BREUGEM_PARAMETER)*sqrt(diff_w_pos.x*diff_w_pos.x+diff_w_pos.y*diff_w_pos.y);
+
+        // Particle has not moved enoush and nodes that needs to be 
+        // updated/synchronized are already considering that
+        if(diff_z < IBM_PARTICLE_UPDATE_DIST)
+            continue;
+
+        // Update particle's last position
+        this->pCenterLastPos[i] = this->pCenterArray[i].getPos();
+        this->pCenterLastWPos[i] = this->pCenterArray[i].getW_pos();
+        if(min_gpu == max_gpu)
+            continue;
+
+        for(int n = min_gpu; n <= max_gpu; n++){
+            // Set current device
+            int real_gpu = (n+N_GPUS)%N_GPUS;
+            checkCudaErrors(cudaSetDevice(GPUS_TO_USE[real_gpu]));
+            int left_shift = 0;
+            for(int p = 0; p < this->nodesSoA[real_gpu].getNumNodes(); p++){
+                // Shift left nodes, if a node was already removed
+                if(left_shift != 0){
+                    this->nodesSoA[real_gpu].leftShiftNodesSoA(p, left_shift);
+                }
+
+                // Node is from another particle
+                if(this->nodesSoA[real_gpu].getParticleCenterIdx()[p] != i)
+                    continue;
+
+                // Check in what GPU node is
+                dfloat pos_z = this->nodesSoA[real_gpu].getPos().z[p];
+                int node_gpu = (int) (pos_z/(NZ/N_GPUS));
+                
+                //printf("b");
+                // to not raise any error when setting up device
+                #ifdef IBM_BC_Z_PERIODIC
+                    node_gpu = (node_gpu+N_GPUS)%N_GPUS;
+                #else
+                    if(node_gpu < 0)
+                        node_gpu = 0;
+                    else if(node_gpu >= N_GPUS)
+                        node_gpu = N_GPUS-1;
+                #endif
+                // If node is still in same GPU, continues
+                if(node_gpu == real_gpu)
+                    continue;
+
+                // Nodes will have to be shifted
+                left_shift += 1;
+
+                // Get values to move
+                IbmNodesSoA nSoA = this->nodesSoA[real_gpu];
+                dfloat copy_S = nSoA.getS()[p];
+                unsigned int copy_pIdx = nSoA.getParticleCenterIdx()[p];
+                dfloat3 copy_pos = nSoA.getPos().getValuesFromIdx(p);
+                dfloat3 copy_vel = nSoA.getVel().getValuesFromIdx(p);
+                dfloat3 copy_vel_old = nSoA.getVelOld().getValuesFromIdx(p);
+                dfloat3 copy_f = nSoA.getF().getValuesFromIdx(p);
+                dfloat3 copy_deltaF = nSoA.getDeltaF().getValuesFromIdx(p);
+                dfloat3 copy_originalRelativePos = nSoA.getOriginalRelativePos().getValuesFromIdx(p);
+                // int3* copy_stencilBase = nSoA. getStencilBase().getValuesFromIdx(p);
+                // dfloat* copy_stencilWeights = nSoA.getStencilWeights().getValuesFromIdx(p);
+
+                // Set device to move to (unnecessary)
+                checkCudaErrors(cudaSetDevice(GPUS_TO_USE[node_gpu]));
+                nSoA = this->nodesSoA[node_gpu];
+                // Copy values to last position in nodesSoA
+                size_t idxMove = nSoA.getNumNodes();
+                nSoA.getS()[idxMove] = copy_S;
+                nSoA.getParticleCenterIdx()[idxMove] = copy_pIdx;
+                nSoA.getPos().copyValuesFromFloat3(copy_pos, idxMove);
+                nSoA.getVel().copyValuesFromFloat3(copy_vel, idxMove);
+                nSoA.getVelOld().copyValuesFromFloat3(copy_vel_old, idxMove);
+                nSoA.getF().copyValuesFromFloat3(copy_f, idxMove);
+                nSoA.getDeltaF().copyValuesFromFloat3(copy_deltaF, idxMove);
+                nSoA.getOriginalRelativePos().copyValuesFromFloat3(copy_originalRelativePos,idxMove);
+                // Added one node to it
+                // this->nodesSoA[node_gpu].getNumNodes() += 1;
+                this->nodesSoA[node_gpu].setNumNodes(
+                    this->nodesSoA[node_gpu].getNumNodes() + 1
+                );
+                // Set back particle device (unnecessary)
+                checkCudaErrors(cudaSetDevice(GPUS_TO_USE[real_gpu]));
+            }
+            // Remove nodes that were added
+            // this->nodesSoA[real_gpu].getNumNodes() -= left_shift;
+            this->nodesSoA[real_gpu].setNumNodes(
+                this->nodesSoA[real_gpu].getNumNodes() - left_shift
+            );
+        }
+    }
 }
 
 void ParticlesSoA::freeNodesAndCenters(){

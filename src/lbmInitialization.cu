@@ -1416,7 +1416,6 @@ __host__ void hostInitialization_nodeType(
 ){
     int x,y,z;
     unsigned int nodeType;
-
     for (x = 0; x<NX;x++){
         for (y = 0; y<NY;y++){
             for (z = zStart; z < zStart + localNZ; z++){
@@ -1441,7 +1440,7 @@ __host__ void hostInitialization_nodeType(
                 
                 
                 hNodeType[idx] = (unsigned int)nodeType;
-            // for (z = 0; z<NZ_TOTAL;z++){
+           // for (z = 0; z<NZ_TOTAL;z++){
                 
             //     #include CASE_BC_INIT
 
@@ -1458,7 +1457,6 @@ __host__ void hostInitialization_nodeType(
             }
         }
     }
-
     printf("Setting boundary condition completed\n");
 }
 

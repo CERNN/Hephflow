@@ -45,7 +45,7 @@ void gpuMomCollisionStream(DeviceKernelParams params);
  * @param fMom Pointer to the device array containing the current macroscopic moments.
  */
 __global__
-void gpuResetMacroForces(dfloat *fMom);
+void gpuResetMacroForces(dfloat *fMom, size_t localNZ);
 #endif //LOCAL_FORCES
 
 
