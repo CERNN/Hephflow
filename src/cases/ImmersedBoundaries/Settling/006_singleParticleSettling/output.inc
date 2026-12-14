@@ -13,10 +13,10 @@
 #define PATH_FILES "SingleParticleSettling" // Path to save simulation's files
 
 /* --------------------- OUTPUT FORMATS --------------------- */
-#define VTK_SAVE (false)                  // Save VTK format (ParaView)
+#define VTK_SAVE (true)                  // Save VTK format (ParaView)
 #define BIN_SAVE (false)                  // Save binary format
 #define ONLY_FINAL_MACRO (false)          // Save only last time step macroscopic
-#define MACR_SAVE (false)                 // Save macroscopic fields every # timesteps
+#define MACR_SAVE (100)                 // Save macroscopic fields every # timesteps
 #define REPORT_SAVE (false)               // Console report frequency (steps)
 
 /* --------------------- DATA TREATMENT --------------------- */

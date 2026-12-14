@@ -513,25 +513,28 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
             /* load pop from global in cover nodes */
             {
                 #include "fragments/phiTransport/phi_popLoad.inc"
-                }
+            }
 
             if(nodeType != BULK){
+                
                 #include CASE_PHI_BC_DEF
-                }else{
+
+            }else{
                 phiVar = gNode[0] + gNode[1] + gNode[2] + gNode[3] + gNode[4] + gNode[5] + gNode[6]
-        #ifdef D3G19
+            #ifdef D3G19
                     + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
+            #endif // D3G19
+            #ifdef D3G27
                     + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
                     + gNode[19] + gNode[20] + gNode[21] + gNode[22] + gNode[23] + gNode[24] + gNode[25] + gNode[26]
-        #endif // D3G27
+            #endif // D3G27
                 ;
                 phiVar = phiVar + phiSource;
-        #if PHI_CLAMP_ENABLED
-                    const dfloat unclippedPhi = phiVar;
-                    phiVar = myMin(myMax(phiVar, PHI_ONE), PHI_TWO);
-        #ifdef PHASE_DIAGNOSTICS
+
+            #if PHI_CLAMP_ENABLED
+                const dfloat unclippedPhi = phiVar;
+                phiVar = myMin(myMax(phiVar, PHI_ONE), PHI_TWO);
+            #ifdef PHASE_DIAGNOSTICS
                         const dfloat clipCorrection = phiVar - unclippedPhi;
                         const size_t clipSignedIndex = idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M3_CLIP_SIGNED_INDEX, blockIdx.x, blockIdx.y, blockIdx.z);
                         const size_t clipAbsoluteIndex = idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M3_CLIP_ABSOLUTE_INDEX, blockIdx.x, blockIdx.y, blockIdx.z);
@@ -569,7 +572,7 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
                 );
                 }
 
-    #ifdef PHI_INLET_RESERVOIR_Z_NODES
+            #ifdef PHI_INLET_RESERVOIR_Z_NODES
                 if (z < PHI_INLET_RESERVOIR_Z_NODES) {
                     phiVar = PHI_TWO;
                 // ux_t30 etc. are still stored in scaled form at this point;
@@ -578,7 +581,7 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
                     phi_qy_t30 = PHI_TWO * uy_t30 / F_M_I_SCALE;
                     phi_qz_t30 = PHI_TWO * uz_t30 / F_M_I_SCALE;
                     }
-    #endif // PHI_INLET_RESERVOIR_Z_NODES
+            #endif // PHI_INLET_RESERVOIR_Z_NODES
 
 
             phi_qx_t30 = F_M_I_SCALE * phi_qx_t30;
@@ -586,6 +589,8 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
             phi_qz_t30 = F_M_I_SCALE * phi_qz_t30;
 
             #include COLREC_PHI_COLLISION
+
+
     #endif //PHI_DIST
     #ifdef LAMBDA_DIST
 

@@ -176,51 +176,64 @@ namespace {
         std::atomic<bool>* flag; // flag to clear on completion
     };
 
-    std::mutex saveQueueMutex;
-    std::condition_variable saveQueueCv;
-    std::queue<SaveTask> saveQueue;
-    std::thread saveWorker;
-    std::atomic<bool> workerStarted{false};
+    class SaveWorker {
+    public:
+        void enqueue(SaveTask task) {
+            {
+                std::lock_guard<std::mutex> lk(m_);
+                if (!thread_.joinable()) thread_ = std::thread(&SaveWorker::loop, this);
+                queue_.push(std::move(task));
+                ++pending_;
+            }
+            cv_.notify_all();
+        }
 
-    void ensureSaveWorker()
-    {
-        if (workerStarted.load(std::memory_order_acquire)) return;
-        bool expected = false;
-        if (!workerStarted.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) return;
+        void waitAll() {
+            std::unique_lock<std::mutex> lk(m_);
+            cv_.wait(lk, [this] { return pending_ == 0; });
+        }
 
-        saveWorker = std::thread([] {
+        ~SaveWorker() {
+            { std::lock_guard<std::mutex> lk(m_); stop_ = true; }
+            cv_.notify_all();
+            if (thread_.joinable()) thread_.join();
+        }
+
+    private:
+        void loop() {
             for (;;) {
                 SaveTask task;
                 {
-                    std::unique_lock<std::mutex> lk(saveQueueMutex);
-                    saveQueueCv.wait(lk, [] { return !saveQueue.empty(); });
-                    task = std::move(saveQueue.front());
-                    saveQueue.pop();
+                    std::unique_lock<std::mutex> lk(m_);
+                    cv_.wait(lk, [this] { return stop_ || !queue_.empty(); });
+                    if (queue_.empty()) return; // stopping and drained
+                    task = std::move(queue_.front());
+                    queue_.pop();
                 }
-                task.run();
+                try { task.run(); }
+                catch (const std::exception& e) {
+                    std::fprintf(stderr, "[save] ERROR: %s\n", e.what());
+                }
                 if (task.flag) task.flag->store(false, std::memory_order_release);
-                saveQueueCv.notify_all();
+                { std::lock_guard<std::mutex> lk(m_); --pending_; }
+                cv_.notify_all();
             }
-        });
-        saveWorker.detach();
-    }
-
-    void enqueueSaveTask(SaveTask task)
-    {
-        ensureSaveWorker();
-        {
-            std::lock_guard<std::mutex> lk(saveQueueMutex);
-            saveQueue.push(std::move(task));
         }
-        saveQueueCv.notify_one();
-    }
 
-    void waitAllSaveTasks()
-    {
-        std::unique_lock<std::mutex> lk(saveQueueMutex);
-        saveQueueCv.wait(lk, [] { return saveQueue.empty(); });
-    }
+        std::mutex m_;
+        std::condition_variable cv_;
+        std::queue<SaveTask> queue_;
+        std::size_t pending_ = 0;
+        bool stop_ = false;
+        std::thread thread_;
+    };
+
+    SaveWorker saveWorker;
+
+    void enqueueSaveTask(SaveTask task) { saveWorker.enqueue(std::move(task)); }
 }
+
+void waitAllSaveTasks() { saveWorker.waitAll(); }
 
 __host__
 void saveMacr(const SaveDataParams* params)
@@ -1604,7 +1617,11 @@ std::string getSimInfoString(int step, dfloat MLUPS, const fluidPhaseProps& phas
     strSimInfo << "      Reference Phi: " << PHI_REFERENCE << "\n";
     strSimInfo << "            Phi One: " << PHI_ONE << "\n";
     strSimInfo << "            Phi Two: " << PHI_TWO << "\n";
-    strSimInfo << "  Diffusivity ratio: " << (VISC/PHI_LBM_DIFF) << "\n";
+    if constexpr (PHI_LBM_DIFF != 0.0_df) {
+        strSimInfo << "  Diffusivity ratio: " << (VISC / PHI_LBM_DIFF) << "\n";
+    } else {
+        strSimInfo << "  Diffusivity ratio: undefined (zero phase diffusivity)\n";
+    }
     strSimInfo << "  Diffusivity Coef.: " << PHI_LBM_DIFF << "\n";
     strSimInfo << "         Phi Offset: " << PHI_ZERO << "\n";
     strSimInfo << "            PHI_TAU: " << PHI_TAU << "\n";

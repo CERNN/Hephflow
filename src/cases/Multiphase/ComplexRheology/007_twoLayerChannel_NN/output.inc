@@ -9,9 +9,9 @@
 #define PATH_FILES "TwoLayerChannel_NN"   // Path to save simulation's files
 
 /* --------------------- OUTPUT FORMATS --------------------- */
-#define VTK_SAVE (true)                   // Save VTK format (ParaView)
+#define VTK_SAVE (false)                   // Save VTK format (ParaView)
 #define BIN_SAVE (false)                  // Save binary format
-#define ONLY_FINAL_MACRO (false)          // Save only last time step macroscopic
+#define ONLY_FINAL_MACRO (true)          // Save only last time step macroscopic
 #define MACR_SAVE (250000)                   // Save macroscopic fields
 #define REPORT_SAVE (10000)               // Console report frequency (steps)
 

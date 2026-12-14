@@ -528,7 +528,7 @@ case NORTH:
     
 
     m_xx_t45 = 0;
-    m_xy_t90 = (5*m_xy_I)/3 - U_MAX/3;
+    m_xy_t90 = (5*m_xy_I)/3;
     m_xz_t90 = 0;
     m_yy_t45 = 0;
     m_yz_t90 = (5*m_yz_I)/3;

@@ -441,7 +441,10 @@ veFluidProps __forceinline__ blendVeProps(
     // by eta/G round trip reduced algebraically to this same lambda and cost
     // two divisions in every diffuse-interface cell.
     const dfloat eta_mix = vp.eta_p;
-    const dfloat lambda_mix = inv_h * A.lambda + h * B.lambda;
+    dfloat lambda_mix;
+    if (A.type == VE_NEWTONIAN && B.type != VE_NEWTONIAN)      lambda_mix = B.lambda;
+    else if (B.type == VE_NEWTONIAN && A.type != VE_NEWTONIAN) lambda_mix = A.lambda;
+    else                                                        lambda_mix = inv_h * A.lambda + h * B.lambda;
     const dfloat lambda_mix_safe = fmax(lambda_mix, lambda_min);
 
     if (eta_mix <= eps || eta_mix <= eps * lambda_mix_safe) {

@@ -4,8 +4,6 @@ Projects:
 ## Memory Optimization
   ☐ Evaluate compact storage that excludes solid nodes. Measure memory savings against the cost of a fluid-node index map, indirect accesses, preprocessing, and loss of coalescing. Reference: 10.1016/j.jocs.2022.101723
 
-
-
 ## Performance & Scaling
   ☐ Replace or extend the fixed per-particle collision-slot array so contacts cannot be silently lost when MAX_ACTIVE_COLLISIONS is exceeded. Default particle-contact capacity increased from 16 to 24; revisit for highly polydisperse or non-spherical systems. @hold
   ☐ Benchmark a compact active-contact table, hash table, or linked structure before choosing the implementation. - WIP

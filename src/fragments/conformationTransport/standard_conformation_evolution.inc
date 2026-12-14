@@ -1,11 +1,10 @@
-
 // Standard conformation representation.
 //
 // The transported tensor is A and its upper-convected evolution is
 //
-//   DA/Dt = L A + A L^T + R(A).
+//   DA/Dt = L A + A L^T + R(A) - identityRate*(A-I).
 //
-// Momentum coupling uses Fp = (eta_p/lambda) div(S(A)). The stored fields
+// Momentum coupling uses Fp = div[(eta_p/lambda) S(A)]. The stored fields
 // include the legacy CONF_ZERO offset, which is removed before evaluating the
 // physical equation and restored before collision.
 // Remove the storage offset before evaluating the physical equation.
@@ -16,8 +15,8 @@ AyyVar -= CONF_ZERO;
 AyzVar -= CONF_ZERO;
 AzzVar -= CONF_ZERO;
 
-// Local properties and activation. Multiphase cases blend constitutive properties and attenuate the source in mixed
-// cells so a Newtonian phase contributes neither relaxation nor polymer stress.
+// Local properties and activation. Multiphase cases blend constitutive properties and restore the identity
+// conformation in the Newtonian bulk without modifying the constitutive source in the viscoelastic region.
 dfloat switch_conf = 0.0_df;
 if (step > CONFORMATION_SWITCH) {
     switch_conf = 1.0_df;
@@ -35,21 +34,35 @@ dfloat h_phi = 1.0_df;
 #endif // PHI_DIST
 
 dfloat vePhaseWeight = 1.0_df;
+dfloat identityWeight = 0.0_df;
+
 #ifdef PHI_DIST
-    // In NV mixtures, attenuate conformation source terms in interface/mixed cells
-    // according to local viscoelastic phase fraction to reduce amplitude bias.
+    // h_phi is already normalized to [0,1], with 0 corresponding to phase A and 1 to phase B.
+    // Determine the local viscoelastic phase fraction for Newtonian-viscoelastic mixtures.
     if (phasePropsA.ve.type == VE_NEWTONIAN && phasePropsB.ve.type != VE_NEWTONIAN) {
         vePhaseWeight = h_phi;
     } else if (phasePropsB.ve.type == VE_NEWTONIAN && phasePropsA.ve.type != VE_NEWTONIAN) {
         vePhaseWeight = 1.0_df - h_phi;
+    } else if (phasePropsA.ve.type == VE_NEWTONIAN && phasePropsB.ve.type == VE_NEWTONIAN) {
+        vePhaseWeight = 0.0_df;
     }
     vePhaseWeight = fmax(0.0_df, fmin(1.0_df, vePhaseWeight));
+
+    // Restore identity only in the Newtonian bulk, not throughout the diffuse interface.
+    if (phasePropsA.ve.type == VE_NEWTONIAN || phasePropsB.ve.type == VE_NEWTONIAN) {
+        identityWeight = 1.0_df - vePhaseWeight;
+    }
+#else
+    if (phasePropsA.ve.type == VE_NEWTONIAN) {
+        vePhaseWeight = 0.0_df;
+        identityWeight = 1.0_df;
+    }
 #endif // PHI_DIST
 
 dfloat eta_p_local      = veLocal.eta_p;
 const bool conformationActive = switch_conf > 0.0_df && veLocal.type != VE_NEWTONIAN && eta_p_local > 1.0e-14_df && veLocal.lambda > 0.0_df;
 const dfloat confMask = conformationActive ? 1.0_df : 0.0_df;
-const dfloat confSourceWeight = confMask * vePhaseWeight;
+const dfloat confSourceWeight = confMask;
 dfloat inv_lambda_local = conformationActive ? (1.0_df / veLocal.lambda) : 0.0_df;
 
 dfloat duxdx_eff = duxdx_t30;
@@ -98,11 +111,29 @@ dfloat Gxy = confSourceWeight * (veR.xy + ADU_DUTA_xy_t30/F_M_I_SCALE);
 dfloat Gxz = confSourceWeight * (veR.xz + ADU_DUTA_xz_t30/F_M_I_SCALE);
 dfloat Gyz = confSourceWeight * (veR.yz + ADU_DUTA_yz_t30/F_M_I_SCALE);
 
-// Force coupling: F_p = (eta_p/lambda) div(S(A)), corresponding to the polymer contribution in the momentum source.
-// For Oldroyd-B, S=A-I and div(I)=0, so differentiating A is exactly equivalent.
+// Restore the identity conformation only in the Newtonian bulk.
+// The restoring source is disabled in the diffuse interface to preserve
+// the local constitutive response.
+const dfloat tauNewtonian = 1.0_df;
+const dfloat veIdentityTolerance = 5.0e-2_df;     // was 1e-3
+const dfloat s = fmin(1.0_df, vePhaseWeight / veIdentityTolerance);
+identityWeight = identityWeight > 0.0_df ? (1.0_df - s*s*(3.0_df - 2.0_df*s)) : 0.0_df;
+
+const dfloat identityRate = switch_conf * identityWeight / tauNewtonian;
+
+Gxx -= identityRate * (AxxVar - 1.0_df);
+Gyy -= identityRate * (AyyVar - 1.0_df);
+Gzz -= identityRate * (AzzVar - 1.0_df);
+
+Gxy -= identityRate * AxyVar;
+Gxz -= identityRate * AxzVar;
+Gyz -= identityRate * AyzVar;
+
+// Force coupling: F_p = div[(eta_p/lambda) S(A)], corresponding to the polymer contribution in the momentum source.
+// For Oldroyd-B, S=A-I and div(I)=0 when the polymer modulus is spatially constant.
 
 // Polymeric coupling is explicitly multiplied by eta_p_local. In the Newtonian phase
-// h(phi)=0 => eta_p_local=0, so the regularized inv_lambda_local introduces no stress.
+// eta_p_local=0, so the polymer stress must vanish.
 #if !defined(DISABLE_POLYMER_MOMENTUM_FEEDBACK) && \
     !defined(CONFORMATION_DIRECT_STRESS_HALO)
     dfloat polymerFeedbackRamp = 1.0_df;
@@ -114,6 +145,7 @@ dfloat Gyz = confSourceWeight * (veR.yz + ADU_DUTA_yz_t30/F_M_I_SCALE);
                             * (3.0_df - 2.0_df * rampCoordinate);
     }
     #endif // VISCOELASTIC_STARTUP_RAMP
+
     const Sym3 dSdx = calcVeStressReducedDifferential(
         veLocal, veA, Sym3(dAxxdx, dAxydx, dAxzdx,
                           dAyydx, dAyzdx, dAzzdx));
@@ -124,9 +156,11 @@ dfloat Gyz = confSourceWeight * (veR.yz + ADU_DUTA_yz_t30/F_M_I_SCALE);
         veLocal, veA, Sym3(dAxxdz, dAxydz, dAxzdz,
                           dAyydz, dAyzdz, dAzzdz));
 
-    dfloat polymerForceX = calcVePolymerModulus(veLocal) * (dSdx.xx + dSdy.xy + dSdz.xz);
-    dfloat polymerForceY = calcVePolymerModulus(veLocal) * (dSdx.xy + dSdy.yy + dSdz.yz);
-    dfloat polymerForceZ = calcVePolymerModulus(veLocal) * (dSdx.xz + dSdy.yz + dSdz.zz);
+    const dfloat polymerModulus = calcVePolymerModulus(veLocal);
+
+    dfloat polymerForceX = polymerModulus * (dSdx.xx + dSdy.xy + dSdz.xz);
+    dfloat polymerForceY = polymerModulus * (dSdx.xy + dSdy.yy + dSdz.yz);
+    dfloat polymerForceZ = polymerModulus * (dSdx.xz + dSdy.yz + dSdz.zz);
 
     #if defined(VE_FORCE_FULL_DIVERGENCE) && defined(PHI_DIST)
     {
@@ -137,8 +171,10 @@ dfloat Gyz = confSourceWeight * (veR.yz + ADU_DUTA_yz_t30/F_M_I_SCALE);
 
         dfloat dGpDh = 0.0_df;
 
+        // h_phi is already normalized to [0,1]. Evaluate the modulus derivative
+        // in the diffuse interface using the same interpolation as blendVeProps().
         if (h_phi > 1.0e-4_df && h_phi < 1.0_df-1.0e-4_df &&
-            veLocal.type != VE_NEWTONIAN && lambdaLocal > 0.0_df) {
+            veLocal.type != VE_NEWTONIAN && lambdaLocal > 1.0e-14_df) {
             dGpDh = (etaSlope*lambdaLocal - eta_p_local*lambdaSlope) / (lambdaLocal*lambdaLocal);
         }
 

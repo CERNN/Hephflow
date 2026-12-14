@@ -12,7 +12,7 @@ constexpr int SCALE = 1;                    // Grid scaling factor
 #ifdef TESTS
 constexpr int N_STEPS = 2500;              // Short local regression run
 #else
-constexpr int N_STEPS = 20000;             // Total simulation steps
+constexpr int N_STEPS = 2500;             // Total simulation steps
 #endif
 constexpr int INI_STEP = 0;                 // Initial step (for restarts)
 

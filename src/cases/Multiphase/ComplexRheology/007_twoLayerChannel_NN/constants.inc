@@ -129,7 +129,7 @@ constexpr dfloat PHI_RHO_PHASE1 = 1.0;
 constexpr dfloat PHI_DRHO_PHASE12 = PHI_RHO_PHASE2 - PHI_RHO_PHASE1;
 constexpr dfloat RHO_MID_REF = 0.5_df * (PHI_RHO_PHASE1 + PHI_RHO_PHASE2);
 
-constexpr dfloat g_value = -1.5e-5_df; 
+constexpr dfloat g_value = 0.0_df; 
 __device__ const dfloat gravity_vector[3] = {0.0, 0.0, 0.0}; // Gravity direction
 
 /* --------------------- FORCE COUPLING CONTROL FLAGS --------------------- */
