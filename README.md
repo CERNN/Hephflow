@@ -1,5 +1,7 @@
 # Hephflow
 
+<img src="Images/utfpr.jpg" alt="UTFPR" width="300">
+
 [![License: GPL v2](https://img.shields.io/badge/License-GPLv2-blue.svg)](./LICENSE.txt)
 
 Hephflow is a CUDA-accelerated, moments-based Lattice Boltzmann Method (LBM)
