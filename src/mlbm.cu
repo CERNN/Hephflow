@@ -623,6 +623,10 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
 
             if(nodeType != BULK){
                 #include CASE_LAMBDA_BC_DEF
+
+                // The boundary condition may change lambdaVar, and the
+                // post-collision flux is normalized by its reciprocal.
+                invLambda = 1.0_df/lambdaVar;
                 }else{
                 dfloat lambdaFromPop = gNode[0] + gNode[1] + gNode[2] + gNode[3] + gNode[4] + gNode[5] + gNode[6] + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18];
 
