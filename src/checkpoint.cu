@@ -211,45 +211,18 @@ namespace {
 unsigned long long checkpointFeatureMask()
 {
     unsigned long long mask = 0;
-        #ifdef SECOND_DIST
-            mask |= 1ull << 0;
-        #endif // SECOND_DIST
-        #ifdef PHI_DIST
-            mask |= 1ull << 1;
-        #endif // PHI_DIST
-        #ifdef LAMBDA_DIST
-            mask |= 1ull << 2;
-        #endif // LAMBDA_DIST
-        #ifdef A_XX_DIST
-            mask |= 1ull << 3;
-        #endif // A_XX_DIST
-        #ifdef A_XY_DIST
-            mask |= 1ull << 4;
-        #endif // A_XY_DIST
-        #ifdef A_XZ_DIST
-            mask |= 1ull << 5;
-        #endif // A_XZ_DIST
-        #ifdef A_YY_DIST
-            mask |= 1ull << 6;
-        #endif // A_YY_DIST
-        #ifdef A_YZ_DIST
-            mask |= 1ull << 7;
-        #endif // A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            mask |= 1ull << 8;
-        #endif // A_ZZ_DIST
+    #define ADD_CHECKPOINT_FEATURE(field, sectionId, featureBit) mask |= 1ull << featureBit;
+    CHECKPOINT_SCALAR_FIELDS(ADD_CHECKPOINT_FEATURE)
+    #undef ADD_CHECKPOINT_FEATURE
     return mask;
 }
 
 constexpr std::uint32_t GLOBAL_CHECKPOINT_VERSION = 4;
 constexpr std::uint32_t CHECKPOINT_ENDIAN_TAG = 0x01020304u;
 
-enum GlobalCheckpointSectionId : std::uint32_t {
-    SECTION_MOMENTS = 1, SECTION_HYDRO = 2, SECTION_G = 3,
-    SECTION_PHI = 4, SECTION_LAMBDA = 5, SECTION_AXX = 6,
-    SECTION_AXY = 7, SECTION_AXZ = 8, SECTION_AYY = 9,
-    SECTION_AYZ = 10, SECTION_AZZ = 11
-};
+// Scalar field sections take their IDs from CHECKPOINT_SCALAR_FIELDS.
+constexpr std::uint32_t SECTION_MOMENTS = 1;
+constexpr std::uint32_t SECTION_HYDRO = 2;
 
 std::uint64_t checkpointHash(const void* data, size_t bytes)
 {
@@ -341,33 +314,9 @@ void saveGlobalSimCheckpoint(
     views.push_back({SECTION_MOMENTS, dense.data(), dense.size()});
     views.push_back({SECTION_HYDRO, populations.hydro.data(), populations.hydro.size()});
 
-    #ifdef SECOND_DIST
-        views.push_back({SECTION_G, populations.g.data(), populations.g.size()});
-    #endif // SECOND_DIST
-    #ifdef PHI_DIST
-        views.push_back({SECTION_PHI, populations.phi.data(), populations.phi.size()});
-    #endif // PHI_DIST
-    #ifdef LAMBDA_DIST
-        views.push_back({SECTION_LAMBDA, populations.lambda.data(), populations.lambda.size()});
-    #endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-        views.push_back({SECTION_AXX, populations.Axx.data(), populations.Axx.size()});
-    #endif // A_XX_DIST
-    #ifdef A_XY_DIST
-        views.push_back({SECTION_AXY, populations.Axy.data(), populations.Axy.size()});
-    #endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-        views.push_back({SECTION_AXZ, populations.Axz.data(), populations.Axz.size()});
-    #endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-        views.push_back({SECTION_AYY, populations.Ayy.data(), populations.Ayy.size()});
-    #endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-        views.push_back({SECTION_AYZ, populations.Ayz.data(), populations.Ayz.size()});
-    #endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        views.push_back({SECTION_AZZ, populations.Azz.data(), populations.Azz.size()});
-    #endif // A_ZZ_DIST
+    #define ADD_CHECKPOINT_VIEW(field, sectionId, featureBit) views.push_back({sectionId, populations.field.data(), populations.field.size()});
+    CHECKPOINT_SCALAR_FIELDS(ADD_CHECKPOINT_VIEW)
+    #undef ADD_CHECKPOINT_VIEW
 
     if (populations.hydro.size() != physicalNodes * Q) throw std::runtime_error("Canonical checkpoint population capture is incomplete");
 
@@ -458,33 +407,9 @@ int loadGlobalSimCheckpoint(
     expected.push_back({SECTION_MOMENTS, dense.data(), dense.size()});
     expected.push_back({SECTION_HYDRO, populations.hydro.data(), populations.hydro.size()});
 
-    #ifdef SECOND_DIST
-        expected.push_back({SECTION_G, populations.g.data(), populations.g.size()});
-    #endif // SECOND_DIST
-    #ifdef PHI_DIST
-        expected.push_back({SECTION_PHI, populations.phi.data(), populations.phi.size()});
-    #endif // PHI_DIST
-    #ifdef LAMBDA_DIST
-        expected.push_back({SECTION_LAMBDA, populations.lambda.data(), populations.lambda.size()});
-    #endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-        expected.push_back({SECTION_AXX, populations.Axx.data(), populations.Axx.size()});
-    #endif // A_XX_DIST
-    #ifdef A_XY_DIST
-        expected.push_back({SECTION_AXY, populations.Axy.data(), populations.Axy.size()});
-    #endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-        expected.push_back({SECTION_AXZ, populations.Axz.data(), populations.Axz.size()});
-    #endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-        expected.push_back({SECTION_AYY, populations.Ayy.data(), populations.Ayy.size()});
-    #endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-        expected.push_back({SECTION_AYZ, populations.Ayz.data(), populations.Ayz.size()});
-    #endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        expected.push_back({SECTION_AZZ, populations.Azz.data(), populations.Azz.size()});
-    #endif // A_ZZ_DIST
+    #define ADD_EXPECTED_SECTION(field, sectionId, featureBit) expected.push_back({sectionId, populations.field.data(), populations.field.size()});
+    CHECKPOINT_SCALAR_FIELDS(ADD_EXPECTED_SECTION)
+    #undef ADD_EXPECTED_SECTION
 
     if (sections.size() != expected.size()) throw std::runtime_error("Checkpoint section count does not match enabled fields");
     std::uint64_t nextOffset = sizeof(header) + sections.size() * sizeof(GlobalCheckpointSection);

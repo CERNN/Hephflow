@@ -171,13 +171,13 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
     for (int q = 0; q < Q; ++q) output.hydro[node * Q + q] = pop[q];
 
     #ifdef CONVECTION_DIFFUSION_TRANSPORT
+        #define CHECKPOINT_FIELD_MOMENT(moment) fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, moment, blockIdx.x, blockIdx.y, blockIdx.z)]
         dfloat gNode[GQ];
     #ifdef SECOND_DIST
-            dfloat cVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M2_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat invC = 1 / cVar;
-            dfloat qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M2_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M2_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M2_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            dfloat cVar = CHECKPOINT_FIELD_MOMENT(M2_C_INDEX);
+            dfloat qx_t30 = CHECKPOINT_FIELD_MOMENT(M2_CX_INDEX);
+            dfloat qy_t30 = CHECKPOINT_FIELD_MOMENT(M2_CY_INDEX);
+            dfloat qz_t30 = CHECKPOINT_FIELD_MOMENT(M2_CZ_INDEX);
             #include COLREC_G_RECONSTRUCTION
             #include "fragments/checkpoint_scalar_shared_pull.inc"
             {
@@ -190,11 +190,10 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // SECOND_DIST
     #ifdef PHI_DIST
-            dfloat phiVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M3_PHI_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat invPhi = 1 / phiVar;
-            dfloat phi_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M3_PX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat phi_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M3_PY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat phi_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M3_PZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            dfloat phiVar = CHECKPOINT_FIELD_MOMENT(M3_PHI_INDEX);
+            dfloat phi_qx_t30 = CHECKPOINT_FIELD_MOMENT(M3_PX_INDEX);
+            dfloat phi_qy_t30 = CHECKPOINT_FIELD_MOMENT(M3_PY_INDEX);
+            dfloat phi_qz_t30 = CHECKPOINT_FIELD_MOMENT(M3_PZ_INDEX);
 
             #include COLREC_PHI_RECONSTRUCTION
             #include "fragments/checkpoint_scalar_shared_pull.inc"
@@ -208,11 +207,11 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // PHI_DIST
     #ifdef LAMBDA_DIST
-            dfloat lambdaVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z,M4_LAMBDA_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            dfloat lambdaVar = CHECKPOINT_FIELD_MOMENT(M4_LAMBDA_INDEX);
             dfloat invLambda = 1 / lambdaVar;
-            dfloat lambda_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M4_LX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat lambda_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M4_LY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat lambda_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M4_LZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            dfloat lambda_qx_t30 = CHECKPOINT_FIELD_MOMENT(M4_LX_INDEX);
+            dfloat lambda_qy_t30 = CHECKPOINT_FIELD_MOMENT(M4_LY_INDEX);
+            dfloat lambda_qz_t30 = CHECKPOINT_FIELD_MOMENT(M4_LZ_INDEX);
             dfloat lambda_udx_t30 = LAMBDA_DIFF_FLUC_COEF * (lambda_qx_t30 * invLambda - ux_t30);
             dfloat lambda_udy_t30 = LAMBDA_DIFF_FLUC_COEF * (lambda_qy_t30 * invLambda - uy_t30);
             dfloat lambda_udz_t30 = LAMBDA_DIFF_FLUC_COEF * (lambda_qz_t30 * invLambda - uz_t30);
@@ -228,12 +227,13 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // LAMBDA_DIST
 
+    #define LOAD_CHECKPOINT_CONFORMATION(field, prefix) \
+        dfloat field##Var = CHECKPOINT_FIELD_MOMENT(prefix##_C_INDEX); \
+        dfloat field##_qx_t30 = CHECKPOINT_FIELD_MOMENT(prefix##_CX_INDEX); \
+        dfloat field##_qy_t30 = CHECKPOINT_FIELD_MOMENT(prefix##_CY_INDEX); \
+        dfloat field##_qz_t30 = CHECKPOINT_FIELD_MOMENT(prefix##_CZ_INDEX);
     #ifdef A_XX_DIST
-            dfloat AxxVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat invAxx = 1 / AxxVar;
-            dfloat Axx_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axx_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axx_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            LOAD_CHECKPOINT_CONFORMATION(Axx, A_XX)
             #include COLREC_AXX_RECONSTRUCTION
             #include "fragments/checkpoint_scalar_shared_pull.inc"
             {
@@ -246,11 +246,7 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // A_XX_DIST
     #ifdef A_XY_DIST
-            dfloat AxyVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat invAxy = 1 / AxyVar;
-            dfloat Axy_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axy_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axy_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            LOAD_CHECKPOINT_CONFORMATION(Axy, A_XY)
             #include COLREC_AXY_RECONSTRUCTION
             #include "fragments/checkpoint_scalar_shared_pull.inc"
             {
@@ -263,11 +259,7 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // A_XY_DIST
     #ifdef A_XZ_DIST
-            dfloat AxzVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat invAxz = 1 / AxzVar;
-            dfloat Axz_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axz_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axz_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            LOAD_CHECKPOINT_CONFORMATION(Axz, A_XZ)
             #include COLREC_AXZ_RECONSTRUCTION
             #include "fragments/checkpoint_scalar_shared_pull.inc"
             {
@@ -280,11 +272,7 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // A_XZ_DIST
     #ifdef A_YY_DIST
-            dfloat AyyVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat invAyy = 1 / AyyVar;
-            dfloat Ayy_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Ayy_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Ayy_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            LOAD_CHECKPOINT_CONFORMATION(Ayy, A_YY)
             #include COLREC_AYY_RECONSTRUCTION
             #include "fragments/checkpoint_scalar_shared_pull.inc"
             {
@@ -297,11 +285,7 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // A_YY_DIST
     #ifdef A_YZ_DIST
-            dfloat AyzVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat invAyz = 1 / AyzVar;
-            dfloat Ayz_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Ayz_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Ayz_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            LOAD_CHECKPOINT_CONFORMATION(Ayz, A_YZ)
             #include COLREC_AYZ_RECONSTRUCTION
             #include "fragments/checkpoint_scalar_shared_pull.inc"
             {
@@ -314,11 +298,7 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // A_YZ_DIST
     #ifdef A_ZZ_DIST
-            dfloat AzzVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat invAzz = 1 / AzzVar;
-            dfloat Azz_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Azz_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Azz_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
+            LOAD_CHECKPOINT_CONFORMATION(Azz, A_ZZ)
             #include COLREC_AZZ_RECONSTRUCTION
             #include "fragments/checkpoint_scalar_shared_pull.inc"
             {
@@ -330,6 +310,8 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
             for (int q = 0; q < GQ; ++q) output.Azz[node * GQ + q] = gNode[q];
 
     #endif // A_ZZ_DIST
+    #undef LOAD_CHECKPOINT_CONFORMATION
+    #undef CHECKPOINT_FIELD_MOMENT
     #endif // CONVECTION_DIFFUSION_TRANSPORT
 }
 
@@ -505,65 +487,17 @@ void allocateCanonicalDeviceBuffers(
     CanonicalPopulationDeviceBuffers& buffers, size_t nodes)
 {
     checkCudaErrors(cudaMalloc(&buffers.hydro, nodes * Q * sizeof(dfloat)));
-        #ifdef SECOND_DIST
-            checkCudaErrors(cudaMalloc(&buffers.g, nodes * GQ * sizeof(dfloat)));
-        #endif // SECOND_DIST
-        #ifdef PHI_DIST
-            checkCudaErrors(cudaMalloc(&buffers.phi, nodes * GQ * sizeof(dfloat)));
-        #endif // PHI_DIST
-        #ifdef LAMBDA_DIST
-            checkCudaErrors(cudaMalloc(&buffers.lambda, nodes * GQ * sizeof(dfloat)));
-        #endif // LAMBDA_DIST
-        #ifdef A_XX_DIST
-            checkCudaErrors(cudaMalloc(&buffers.Axx, nodes * GQ * sizeof(dfloat)));
-        #endif // A_XX_DIST
-        #ifdef A_XY_DIST
-            checkCudaErrors(cudaMalloc(&buffers.Axy, nodes * GQ * sizeof(dfloat)));
-        #endif // A_XY_DIST
-        #ifdef A_XZ_DIST
-            checkCudaErrors(cudaMalloc(&buffers.Axz, nodes * GQ * sizeof(dfloat)));
-        #endif // A_XZ_DIST
-        #ifdef A_YY_DIST
-            checkCudaErrors(cudaMalloc(&buffers.Ayy, nodes * GQ * sizeof(dfloat)));
-        #endif // A_YY_DIST
-        #ifdef A_YZ_DIST
-            checkCudaErrors(cudaMalloc(&buffers.Ayz, nodes * GQ * sizeof(dfloat)));
-        #endif // A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            checkCudaErrors(cudaMalloc(&buffers.Azz, nodes * GQ * sizeof(dfloat)));
-        #endif // A_ZZ_DIST
+    #define ALLOCATE_CHECKPOINT_BUFFER(field, sectionId, featureBit) checkCudaErrors(cudaMalloc(&buffers.field, nodes * GQ * sizeof(dfloat)));
+    CHECKPOINT_SCALAR_FIELDS(ALLOCATE_CHECKPOINT_BUFFER)
+    #undef ALLOCATE_CHECKPOINT_BUFFER
 }
 
 void freeCanonicalDeviceBuffers(CanonicalPopulationDeviceBuffers& buffers)
 {
     checkCudaErrors(cudaFree(buffers.hydro));
-        #ifdef SECOND_DIST
-            checkCudaErrors(cudaFree(buffers.g));
-        #endif // SECOND_DIST
-        #ifdef PHI_DIST
-            checkCudaErrors(cudaFree(buffers.phi));
-        #endif // PHI_DIST
-        #ifdef LAMBDA_DIST
-            checkCudaErrors(cudaFree(buffers.lambda));
-        #endif // LAMBDA_DIST
-        #ifdef A_XX_DIST
-            checkCudaErrors(cudaFree(buffers.Axx));
-        #endif // A_XX_DIST
-        #ifdef A_XY_DIST
-            checkCudaErrors(cudaFree(buffers.Axy));
-        #endif // A_XY_DIST
-        #ifdef A_XZ_DIST
-            checkCudaErrors(cudaFree(buffers.Axz));
-        #endif // A_XZ_DIST
-        #ifdef A_YY_DIST
-            checkCudaErrors(cudaFree(buffers.Ayy));
-        #endif // A_YY_DIST
-        #ifdef A_YZ_DIST
-            checkCudaErrors(cudaFree(buffers.Ayz));
-        #endif // A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            checkCudaErrors(cudaFree(buffers.Azz));
-        #endif // A_ZZ_DIST
+    #define FREE_CHECKPOINT_BUFFER(field, sectionId, featureBit) checkCudaErrors(cudaFree(buffers.field));
+    CHECKPOINT_SCALAR_FIELDS(FREE_CHECKPOINT_BUFFER)
+    #undef FREE_CHECKPOINT_BUFFER
 }
 
 template<class Vector>
@@ -594,33 +528,9 @@ void CanonicalCheckpointHostState::resizeForGlobalDomain()
     // Allocate only the populations enabled by this build for the full domain.
     const size_t nodes = static_cast<size_t>(NX) * NY * NZ;
     hydro.resize(nodes * Q);
-    #ifdef SECOND_DIST
-        g.resize(nodes * GQ);
-    #endif // SECOND_DIST
-    #ifdef PHI_DIST
-        phi.resize(nodes * GQ);
-    #endif // PHI_DIST
-    #ifdef LAMBDA_DIST
-        lambda.resize(nodes * GQ);
-    #endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-        Axx.resize(nodes * GQ);
-    #endif // A_XX_DIST
-    #ifdef A_XY_DIST
-        Axy.resize(nodes * GQ);
-    #endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-        Axz.resize(nodes * GQ);
-    #endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-        Ayy.resize(nodes * GQ);
-    #endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-        Ayz.resize(nodes * GQ);
-    #endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        Azz.resize(nodes * GQ);
-    #endif // A_ZZ_DIST
+    #define RESIZE_CHECKPOINT_VECTOR(field, sectionId, featureBit) field.resize(nodes * GQ);
+    CHECKPOINT_SCALAR_FIELDS(RESIZE_CHECKPOINT_VECTOR)
+    #undef RESIZE_CHECKPOINT_VECTOR
 }
 
 __host__ void captureCanonicalCheckpointPopulations(
@@ -648,33 +558,9 @@ __host__ void captureCanonicalCheckpointPopulations(
 
     copyDeviceSlabToGlobal(output.hydro, device.hydro, nodeOffset, localNodes, Q);
 
-    #ifdef SECOND_DIST
-        copyDeviceSlabToGlobal(output.g, device.g, nodeOffset, localNodes, GQ);
-    #endif // SECOND_DIST
-    #ifdef PHI_DIST
-        copyDeviceSlabToGlobal(output.phi, device.phi, nodeOffset, localNodes, GQ);
-    #endif // PHI_DIST
-    #ifdef LAMBDA_DIST
-        copyDeviceSlabToGlobal(output.lambda, device.lambda, nodeOffset, localNodes, GQ);
-    #endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-        copyDeviceSlabToGlobal(output.Axx, device.Axx, nodeOffset, localNodes, GQ);
-    #endif // A_XX_DIST
-    #ifdef A_XY_DIST
-        copyDeviceSlabToGlobal(output.Axy, device.Axy, nodeOffset, localNodes, GQ);
-    #endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-        copyDeviceSlabToGlobal(output.Axz, device.Axz, nodeOffset, localNodes, GQ);
-    #endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-        copyDeviceSlabToGlobal(output.Ayy, device.Ayy, nodeOffset, localNodes, GQ);
-    #endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-        copyDeviceSlabToGlobal(output.Ayz, device.Ayz, nodeOffset, localNodes, GQ);
-    #endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        copyDeviceSlabToGlobal(output.Azz, device.Azz, nodeOffset, localNodes, GQ);
-    #endif // A_ZZ_DIST
+    #define CAPTURE_CHECKPOINT_FIELD(field, sectionId, featureBit) copyDeviceSlabToGlobal(output.field, device.field, nodeOffset, localNodes, GQ);
+    CHECKPOINT_SCALAR_FIELDS(CAPTURE_CHECKPOINT_FIELD)
+    #undef CAPTURE_CHECKPOINT_FIELD
     freeCanonicalDeviceBuffers(device);
 }
 
@@ -688,33 +574,9 @@ __host__ void restoreCanonicalCheckpointPopulations(
     allocateCanonicalDeviceBuffers(device, extendedNodes);
     copyGlobalSlabWithPeriodicZHaloToDevice( device.hydro, input.hydro, layout, Q);
 
-    #ifdef SECOND_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.g, input.g, layout, GQ);
-    #endif // SECOND_DIST
-    #ifdef PHI_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.phi, input.phi, layout, GQ);
-    #endif // PHI_DIST
-    #ifdef LAMBDA_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.lambda, input.lambda, layout, GQ);
-    #endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.Axx, input.Axx, layout, GQ);
-    #endif // A_XX_DIST
-    #ifdef A_XY_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.Axy, input.Axy, layout, GQ);
-    #endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.Axz, input.Axz, layout, GQ);
-    #endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.Ayy, input.Ayy, layout, GQ);
-    #endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.Ayz, input.Ayz, layout, GQ);
-    #endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        copyGlobalSlabWithPeriodicZHaloToDevice(device.Azz, input.Azz, layout, GQ);
-    #endif // A_ZZ_DIST
+    #define RESTORE_CHECKPOINT_FIELD(field, sectionId, featureBit) copyGlobalSlabWithPeriodicZHaloToDevice(device.field, input.field, layout, GQ);
+    CHECKPOINT_SCALAR_FIELDS(RESTORE_CHECKPOINT_FIELD)
+    #undef RESTORE_CHECKPOINT_FIELD
     gpuEncodeCanonicalCheckpointPopulations<<<layout.fullGrid, threadBlock>>>( device, ghostInterface, layout.localNZ, layout.numBlocksZ, static_cast<int>(layout.zStart), completedStepParity);
     
     CHECK_KERNEL_ERR("canonical checkpoint population encode");
