@@ -32,15 +32,15 @@ dfloat Axz_yp1 = fMom[idxMom(tx, typ1, tz, A_XZ_C_INDEX, bx, byNorthConf, bz)];
 dfloat Azz_ym1 = fMom[idxMom(tx, tym1, tz, A_ZZ_C_INDEX, bx, ((ty == 0) ? bym1 : by), bz)];
 dfloat Azz_yp1 = fMom[idxMom(tx, typ1, tz, A_ZZ_C_INDEX, bx, byNorthConf, bz)];
 
-dfloat Axz_zm1 = ((tz == 0) && (bz == 0)) ? macroInterfaceGPUAxz.auxZ_1[planeIdxConf] : fMom[idxMom(tx, ty, tzm1, A_XZ_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
-dfloat Axz_zp1 = (atFrontConf && bz == topConf) ? macroInterfaceGPUAxz.auxZ_0[planeIdxConf] : fMom[idxMom(tx, ty, tzp1, A_XZ_C_INDEX, bx, by, bzFrontConf)];
+dfloat Axz_zm1 = ((tz == 0) && (bz == 0)) ? (stepParity ? macroInterfaceGPUAxz.auxZ_1[planeIdxConf] : macroInterfaceGPUAxzCopy.auxZ_1[planeIdxConf]) : fMom[idxMom(tx, ty, tzm1, A_XZ_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
+dfloat Axz_zp1 = (atFrontConf && bz == topConf) ? (stepParity ? macroInterfaceGPUAxz.auxZ_0[planeIdxConf] : macroInterfaceGPUAxzCopy.auxZ_0[planeIdxConf]) : fMom[idxMom(tx, ty, tzp1, A_XZ_C_INDEX, bx, by, bzFrontConf)];
 
-dfloat Axx_zm1 = ((tz == 0) && (bz == 0)) ? macroInterfaceGPUAxx.auxZ_1[planeIdxConf] : fMom[idxMom(tx, ty, tzm1, A_XX_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
-dfloat Axx_zp1 = (atFrontConf && bz == topConf) ? macroInterfaceGPUAxx.auxZ_0[planeIdxConf] : fMom[idxMom(tx, ty, tzp1, A_XX_C_INDEX, bx, by, bzFrontConf)];
-dfloat Axy_zm1 = ((tz == 0) && (bz == 0)) ? macroInterfaceGPUAxy.auxZ_1[planeIdxConf] : fMom[idxMom(tx, ty, tzm1, A_XY_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
-dfloat Axy_zp1 = (atFrontConf && bz == topConf) ? macroInterfaceGPUAxy.auxZ_0[planeIdxConf] : fMom[idxMom(tx, ty, tzp1, A_XY_C_INDEX, bx, by, bzFrontConf)];
-dfloat Ayy_zm1 = ((tz == 0) && (bz == 0)) ? macroInterfaceGPUAyy.auxZ_1[planeIdxConf] : fMom[idxMom(tx, ty, tzm1, A_YY_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
-dfloat Ayy_zp1 = (atFrontConf && bz == topConf) ? macroInterfaceGPUAyy.auxZ_0[planeIdxConf] : fMom[idxMom(tx, ty, tzp1, A_YY_C_INDEX, bx, by, bzFrontConf)];
+dfloat Axx_zm1 = ((tz == 0) && (bz == 0)) ? (stepParity ? macroInterfaceGPUAxx.auxZ_1[planeIdxConf] : macroInterfaceGPUAxxCopy.auxZ_1[planeIdxConf]) : fMom[idxMom(tx, ty, tzm1, A_XX_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
+dfloat Axx_zp1 = (atFrontConf && bz == topConf) ? (stepParity ? macroInterfaceGPUAxx.auxZ_0[planeIdxConf] : macroInterfaceGPUAxxCopy.auxZ_0[planeIdxConf]) : fMom[idxMom(tx, ty, tzp1, A_XX_C_INDEX, bx, by, bzFrontConf)];
+dfloat Axy_zm1 = ((tz == 0) && (bz == 0)) ? (stepParity ? macroInterfaceGPUAxy.auxZ_1[planeIdxConf] : macroInterfaceGPUAxyCopy.auxZ_1[planeIdxConf]) : fMom[idxMom(tx, ty, tzm1, A_XY_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
+dfloat Axy_zp1 = (atFrontConf && bz == topConf) ? (stepParity ? macroInterfaceGPUAxy.auxZ_0[planeIdxConf] : macroInterfaceGPUAxyCopy.auxZ_0[planeIdxConf]) : fMom[idxMom(tx, ty, tzp1, A_XY_C_INDEX, bx, by, bzFrontConf)];
+dfloat Ayy_zm1 = ((tz == 0) && (bz == 0)) ? (stepParity ? macroInterfaceGPUAyy.auxZ_1[planeIdxConf] : macroInterfaceGPUAyyCopy.auxZ_1[planeIdxConf]) : fMom[idxMom(tx, ty, tzm1, A_YY_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
+dfloat Ayy_zp1 = (atFrontConf && bz == topConf) ? (stepParity ? macroInterfaceGPUAyy.auxZ_0[planeIdxConf] : macroInterfaceGPUAyyCopy.auxZ_0[planeIdxConf]) : fMom[idxMom(tx, ty, tzp1, A_YY_C_INDEX, bx, by, bzFrontConf)];
 
 dfloat Axy_xm1 = fMom[idxMom(txm1, ty, tz, A_XY_C_INDEX, ((tx == 0) ? bxm1 : bx) , by, bz)];
 dfloat Axy_xp1 = fMom[idxMom(txp1, ty, tz, A_XY_C_INDEX, bxEastConf, by, bz)];
@@ -48,8 +48,8 @@ dfloat Axy_xp1 = fMom[idxMom(txp1, ty, tz, A_XY_C_INDEX, bxEastConf, by, bz)];
 dfloat Ayy_ym1 = fMom[idxMom(tx, tym1, tz, A_YY_C_INDEX, bx, ((ty == 0) ? bym1 : by), bz)];
 dfloat Ayy_yp1 = fMom[idxMom(tx, typ1, tz, A_YY_C_INDEX, bx, byNorthConf, bz)];
 
-dfloat Ayz_zm1 = ((tz == 0) && (bz == 0)) ? macroInterfaceGPUAyz.auxZ_1[planeIdxConf] : fMom[idxMom(tx, ty, tzm1, A_YZ_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
-dfloat Ayz_zp1 = (atFrontConf && bz == topConf) ? macroInterfaceGPUAyz.auxZ_0[planeIdxConf] : fMom[idxMom(tx, ty, tzp1, A_YZ_C_INDEX, bx, by, bzFrontConf)];
+dfloat Ayz_zm1 = ((tz == 0) && (bz == 0)) ? (stepParity ? macroInterfaceGPUAyz.auxZ_1[planeIdxConf] : macroInterfaceGPUAyzCopy.auxZ_1[planeIdxConf]) : fMom[idxMom(tx, ty, tzm1, A_YZ_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
+dfloat Ayz_zp1 = (atFrontConf && bz == topConf) ? (stepParity ? macroInterfaceGPUAyz.auxZ_0[planeIdxConf] : macroInterfaceGPUAyzCopy.auxZ_0[planeIdxConf]) : fMom[idxMom(tx, ty, tzp1, A_YZ_C_INDEX, bx, by, bzFrontConf)];
 
 dfloat Axz_xm1 = fMom[idxMom(txm1, ty, tz, A_XZ_C_INDEX, ((tx == 0) ? bxm1 : bx) , by, bz)];
 dfloat Axz_xp1 = fMom[idxMom(txp1, ty, tz, A_XZ_C_INDEX, bxEastConf, by, bz)];
@@ -57,8 +57,8 @@ dfloat Axz_xp1 = fMom[idxMom(txp1, ty, tz, A_XZ_C_INDEX, bxEastConf, by, bz)];
 dfloat Ayz_ym1 = fMom[idxMom(tx, tym1, tz, A_YZ_C_INDEX, bx, ((ty == 0) ? bym1 : by), bz)];
 dfloat Ayz_yp1 = fMom[idxMom(tx, typ1, tz, A_YZ_C_INDEX, bx, byNorthConf, bz)];
 
-dfloat Azz_zm1 = ((tz == 0) && (bz == 0)) ? macroInterfaceGPUAzz.auxZ_1[planeIdxConf] : fMom[idxMom(tx, ty, tzm1, A_ZZ_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
-dfloat Azz_zp1 = (atFrontConf && bz == topConf) ? macroInterfaceGPUAzz.auxZ_0[planeIdxConf] : fMom[idxMom(tx, ty, tzp1, A_ZZ_C_INDEX, bx, by, bzFrontConf)];
+dfloat Azz_zm1 = ((tz == 0) && (bz == 0)) ? (stepParity ? macroInterfaceGPUAzz.auxZ_1[planeIdxConf] : macroInterfaceGPUAzzCopy.auxZ_1[planeIdxConf]) : fMom[idxMom(tx, ty, tzm1, A_ZZ_C_INDEX, bx, by, ((tz == 0) ? bzm1 : bz))];
+dfloat Azz_zp1 = (atFrontConf && bz == topConf) ? (stepParity ? macroInterfaceGPUAzz.auxZ_0[planeIdxConf] : macroInterfaceGPUAzzCopy.auxZ_0[planeIdxConf]) : fMom[idxMom(tx, ty, tzp1, A_ZZ_C_INDEX, bx, by, bzFrontConf)];
 
 // Compute derivatives
 dfloat dAxxdx = (Axx_xp1 - Axx_xm1) *0.5_df;
