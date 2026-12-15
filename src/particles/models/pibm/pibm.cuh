@@ -81,11 +81,7 @@ __device__ __forceinline__ bool validPibmParticlePosition(dfloat x, dfloat y, df
  */
 template <int Width>
 __device__ __forceinline__ int pibmStencilBase(dfloat coord){
-    if constexpr (Width % 2 == 0) {
-        return static_cast<int>(ceil(coord)) - Width / 2;
-    } else {
-        return static_cast<int>(round(coord)) - Width / 2;
-    }
+    return static_cast<int>(ceil(coord - Width / 2));
 }
 
 /**
@@ -107,7 +103,7 @@ __device__ __forceinline__ dfloat pibmKernelWeight(dfloat distance){
             if (sweep_index == target_index) {
                 continue;
             }
-            weight *= (1 + distance / (target_index - sweep_index));
+            weight *= (1 - distance / (target_index - sweep_index));
         }
         return weight;
     } else {
@@ -157,6 +153,7 @@ __device__ __forceinline__ PibmStencil<Width> makePibmStencil(const dfloat3& pos
     }
     return stencil;
 }
+
 
 /**
  * @brief Map one stencil coordinate onto the lattice along an axis.

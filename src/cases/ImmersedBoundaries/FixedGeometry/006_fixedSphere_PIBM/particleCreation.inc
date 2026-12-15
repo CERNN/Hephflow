@@ -1,4 +1,4 @@
-dfloat3 pos = {(NX-1)/2.0,(NY-1)/2,(NZ-1)/2.0};
+dfloat3 pos = {(NX-1)/2.0,(NY-1)/2.0,(NZ-1)/2.0};
 dfloat3 vel = {0.0, 0.0, 0.0};
 dfloat3 w = {0.0, 0.0, 0.0};
 
