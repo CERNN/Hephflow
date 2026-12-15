@@ -8,7 +8,7 @@
 CC=80
 
 
-nvcc -gencode arch=compute_${CC},code=sm_${CC} -rdc=true -O3 --restrict  -DSM_${CC} \
+nvcc -gencode arch=compute_${CC},code=sm_${CC} -rdc=true -O3 -DSM_${CC} \
     -DTARGET_LINUX \
     *.cu \
     -diag-suppress=39 \

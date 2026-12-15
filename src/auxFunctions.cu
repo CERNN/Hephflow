@@ -46,73 +46,29 @@ void reduceDensityPartial(
 
 __host__
 void meanFlowComputation(
-    dfloat* h_fMom,
-    dfloat* fMom,
+    const dfloat* h_fMom,
     dfloat* fMom_mean,
-    unsigned int step
+    size_t sampleCount
 ){
-
-    //current values
-    dfloat t_ux0 = 0.0_df;
-    dfloat t_uy0 = 0.0_df;
-    dfloat t_uz0 = 0.0_df;
+    if (sampleCount == 0) return;
 
     #ifdef THERMAL_MODEL
-    dfloat t_cc0 = 0.0_df;
-    #endif //THERMAL_MODEL
+        constexpr int AVERAGED_MOMENTS[] = {M_UX_INDEX, M_UY_INDEX, M_UZ_INDEX, M2_C_INDEX};
+    #else
+        constexpr int AVERAGED_MOMENTS[] = {M_UX_INDEX, M_UY_INDEX, M_UZ_INDEX};
+    #endif // THERMAL_MODEL
 
-    //old mean values
-    dfloat m_ux = 0.0_df;
-    dfloat m_uy = 0.0_df;
-    dfloat m_uz = 0.0_df;
+    const dfloat sampleWeight = 1.0_df / static_cast<dfloat>(sampleCount);
 
-    #ifdef THERMAL_MODEL
-    dfloat m_cc = 0.0_df;
-    #endif //THERMAL_MODEL
-
-
-    #pragma warning(push)
-    #pragma warning(disable: 4804)
-    dfloat mean_counter = 1.0_df/((dfloat)(step/MACR_SAVE)+1.0_df);
-    #pragma warning(pop)
-    
-    int count = 0;
-
-    for (int z = 0 ; z <NZ_TOTAL; z++){
-        for(int y = 0; y< NY;y++){
-            for(int x = 0; x< NX;x++){
-
-
-                t_ux0 = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UX_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
-                t_uy0 = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
-                t_uz0 = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
-
-                #ifdef THERMAL_MODEL
-                t_cc0 = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M2_C_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
-                #endif //THERMAL_MODEL
-
-                //STORE AND UPDATE MEANS
-
-                //retrive mean values
-                m_ux = fMom_mean[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UX_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
-                m_uy = fMom_mean[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
-                m_uz = fMom_mean[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
-
-                #ifdef THERMAL_MODEL
-                m_cc = fMom_mean[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M2_C_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
-                #endif //THERMAL_MODEL
-                
-                //update and store mean values
-                fMom_mean[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UX_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)] = m_ux + (t_ux0 - m_ux)*(mean_counter);
-                fMom_mean[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)] = m_uy + (t_uy0 - m_uy)*(mean_counter);
-                fMom_mean[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)] = m_uz + (t_uz0 - m_uz)*(mean_counter);
-
-                #ifdef THERMAL_MODEL
-                fMom_mean[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M2_C_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)] = m_cc + (t_cc0 - m_cc)*(mean_counter);
-                #endif //THERMAL_MODEL
-
-                count++;
-
+    // Each moment is contiguous inside a block, so the update needs one index
+    // per block and moment. Lanes padding a partial block are never read back.
+    for (size_t block = 0; block < NUM_BLOCK; ++block) {
+        for (const int moment : AVERAGED_MOMENTS) {
+            const size_t base = BLOCK_LBM_SIZE * (moment + NUMBER_MOMENTS * block);
+            const dfloat* current = h_fMom + base;
+            dfloat* mean = fMom_mean + base;
+            for (size_t lane = 0; lane < BLOCK_LBM_SIZE; ++lane) {
+                mean[lane] += (current[lane] - mean[lane]) * sampleWeight;
             }
         }
     }

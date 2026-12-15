@@ -241,7 +241,10 @@ for SOURCE in "${CUDA_SOURCES[@]}"; do
 
     # Preserve device IR through separate compilation so the final link can
     # inline and optimize calls across CUDA translation units.
-    nvcc --std=c++17 -gencode arch=compute_${CC},code=lto_${CC} -rdc=true -dc -O3 --restrict -DSM_${CC} \
+    # Do not add --restrict: it promises that no kernel pointer arguments alias,
+    # and gpuInitialization_force is launched with one buffer for all three.
+    # Annotate individual non-aliasing parameters with __restrict__ instead.
+    nvcc --std=c++17 -gencode arch=compute_${CC},code=lto_${CC} -rdc=true -dc -O3 -DSM_${CC} \
         "${STREAMING_FLAGS[@]}" \
         "${NVCC_EXTRA_FLAGS[@]}" \
         --maxrregcount="$MAX_REGS" \

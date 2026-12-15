@@ -52,7 +52,7 @@ else
 fi
 
 # Compile with nvcc
-nvcc -gencode arch=compute_${CC},code=sm_${CC} -rdc=true -O3 --restrict -DSM_${CC} \
+nvcc -gencode arch=compute_${CC},code=sm_${CC} -rdc=true -O3 -DSM_${CC} \
     ${TARGET_FLAG} \
     *.cu \
     -diag-suppress=39 \

@@ -473,10 +473,12 @@ void swapGhostInterfaces(GhostInterfaceData& ghostInterface, GhostInterfaceData&
 }
 
 /**
- *  @brief Allocates memory for the ghost interface data.
- *  @param ghostInterface: reference to the ghost interface data structure
+ *  @brief Allocates one zero-initialized interface buffer and records its size.
+ *  @param pointer: receives the device allocation
+ *  @param bytes: allocation size
+ *  @param memAllocated: running total, increased only when the allocation succeeds
  */
-static cudaError_t allocateZeroedInterfaceBuffer(void** pointer, size_t bytes)
+static cudaError_t allocateZeroedInterfaceBuffer(void** pointer, size_t bytes, size_t& memAllocated)
 {
     cudaError_t error = cudaMalloc(pointer, bytes);
     if (error != cudaSuccess) return error;
@@ -484,8 +486,10 @@ static cudaError_t allocateZeroedInterfaceBuffer(void** pointer, size_t bytes)
     if (error != cudaSuccess) {
         cudaFree(*pointer);
         *pointer = nullptr;
+        return error;
     }
-    return error;
+    memAllocated += bytes;
+    return cudaSuccess;
 }
 
 __host__
@@ -493,7 +497,9 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
                      macroInterfaceGPUData &macroInterfaceGPU, macroInterfaceGPUData &macroInterfaceGPUCopy,
                      const GpuDomainLayout& layout)
 {
-#define cudaMalloc(pointer, bytes) allocateZeroedInterfaceBuffer(pointer, bytes)
+// Every device buffer below is tallied by the allocator itself, so the
+// reported total cannot drift from the actual allocations.
+#define cudaMalloc(pointer, bytes) allocateZeroedInterfaceBuffer(pointer, bytes, memAllocated)
     size_t memAllocated = 0;
     const size_t NUMBER_GHOST_FACE_YZ = layout.ghostFaceYZCount;
     const size_t NUMBER_GHOST_FACE_XZ = layout.ghostFaceXZCount;
@@ -555,12 +561,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
     cudaMalloc((void **)&(macroInterfaceGPUCopy.uz.auxZ_0), MacroBoundarySize);
     cudaMalloc((void **)&(macroInterfaceGPUCopy.uz.auxZ_1), MacroBoundarySize);
 
-    #ifdef STREAMING_AB
-        memAllocated = 4ULL * QF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
-    #else
-        memAllocated = 2ULL * QF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
-    #endif // STREAMING_AB
-
     #ifdef SECOND_DIST
         cudaMalloc((void **)&(ghostInterface.g.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
         cudaMalloc((void **)&(ghostInterface.g.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
@@ -581,8 +581,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
         cudaMalloc((void **)&(macroInterfaceGPUCopy.g.auxZ_0), MacroBoundarySize);
         cudaMalloc((void **)&(macroInterfaceGPUCopy.g.auxZ_1), MacroBoundarySize);
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //SECOND_DIST
 
     #ifdef PHI_DIST
@@ -639,9 +637,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             cudaMalloc((void **)&(macroInterfaceGPUCopy.mu.auxZ_0), MacroBoundarySize);
             cudaMalloc((void **)&(macroInterfaceGPUCopy.mu.auxZ_1), MacroBoundarySize);
     #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //PHI_DIST
 
     #ifdef LAMBDA_DIST
@@ -664,8 +659,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
         cudaMalloc((void **)&(macroInterfaceGPUCopy.lambda.auxZ_0), MacroBoundarySize);
         cudaMalloc((void **)&(macroInterfaceGPUCopy.lambda.auxZ_1), MacroBoundarySize);
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //LAMBDA_DIST
 
     #ifdef A_XX_DIST
@@ -688,9 +681,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Axx.auxZ_0), MacroBoundarySize);
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Axx.auxZ_1), MacroBoundarySize);
-
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //A_XX_DIST
 
     #ifdef A_XY_DIST
@@ -713,8 +703,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Axy.auxZ_0), MacroBoundarySize);
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Axy.auxZ_1), MacroBoundarySize);
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //A_XY_DIST
 
     #ifdef A_XZ_DIST
@@ -737,8 +725,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Axz.auxZ_0), MacroBoundarySize);
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Axz.auxZ_1), MacroBoundarySize);
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //A_XZ_DIST
 
     #ifdef A_YY_DIST
@@ -761,8 +747,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Ayy.auxZ_0), MacroBoundarySize);
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Ayy.auxZ_1), MacroBoundarySize);
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //A_YY_DIST
 
     #ifdef A_YZ_DIST
@@ -785,8 +769,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Ayz.auxZ_0), MacroBoundarySize);
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Ayz.auxZ_1), MacroBoundarySize);
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //A_YZ_DIST
 
     #ifdef A_ZZ_DIST
@@ -809,8 +791,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Azz.auxZ_0), MacroBoundarySize);
         cudaMalloc((void **)&(macroInterfaceGPUCopy.Azz.auxZ_1), MacroBoundarySize);
-
-        memAllocated += 2 * GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
     #endif //A_ZZ_DIST
 
     if (false && (LOAD_CHECKPOINT || CHECKPOINT_SAVE))
@@ -822,8 +802,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
         checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_pop.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF));
         checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_pop.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF));
 
-        memAllocated += QF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
-
         #ifdef SECOND_DIST
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
@@ -831,8 +809,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //SECOND_DIST
 
         #ifdef PHI_DIST
@@ -842,8 +818,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //PHI_DIST
 
         #ifdef LAMBDA_DIST
@@ -853,8 +827,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //LAMBDA_DIST
 
         #ifdef A_XX_DIST
@@ -864,8 +836,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //A_XX_DIST
         #ifdef A_XY_DIST
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
@@ -874,8 +844,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //A_XY_DIST
         #ifdef A_XZ_DIST
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
@@ -884,8 +852,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //A_XZ_DIST
         #ifdef A_YY_DIST
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
@@ -894,8 +860,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //A_YY_DIST
         #ifdef A_YZ_DIST
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
@@ -904,8 +868,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //A_YZ_DIST
         #ifdef A_ZZ_DIST
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
@@ -914,8 +876,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
             checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-
-            memAllocated += GF * (NUMBER_GHOST_FACE_YZ + NUMBER_GHOST_FACE_XZ + NUMBER_GHOST_FACE_XY_LOCAL) * sizeof(dfloat);
         #endif //A_ZZ_DIST
     }
 

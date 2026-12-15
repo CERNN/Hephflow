@@ -495,7 +495,7 @@ class TestRunner:
             command = [
                 nvcc, '--std=c++17',
                 '-gencode', f'arch=compute_{cuda_arch},code=sm_{cuda_arch}',
-                '-rdc=true', '-O3', '--restrict', f'-DSM_{cuda_arch}',
+                '-rdc=true', '-O3', f'-DSM_{cuda_arch}',
                 *[f'-D{definition}' for definition in definitions],
                 '-I', str(self.src_dir), *sources,
                 '-diag-suppress', '39', '-diag-suppress', '179',

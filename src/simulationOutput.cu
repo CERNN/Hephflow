@@ -5,6 +5,22 @@
 
 #include "include/errorDef.h"
 
+/** @brief Writes the outputs requested for one host snapshot; runs on the worker thread. */
+static void writeHostSnapshotOutputs(HostSnapshotOutputView view) {
+    std::lock_guard<std::mutex> workerLock(view.hostSnapshotMutex);
+
+    if (view.checkpointRequested) {
+        saveGlobalSimCheckpoint(view.hostField.h_fMom, *view.checkpointPopulations, view.checkpointStep);
+        if (console_flush) fflush(stdout);
+    }
+    if (view.macroRequested && !ONLY_FINAL_MACRO) {
+        view.hostField.saveMacrHostField(view.snapshotStep, view.savingMacrVtk, view.savingMacrBin, false);
+    }
+    if (view.reportRequested) {
+        DeviceField::treatDataDeviceField(view.hostField, view.snapshotStep);
+    }
+}
+
 void processStepOutputs(SimulationContext& context, const SaveField& saveField) {
     // Same-step consumers share one device-to-host macro copy. This avoids a
     // full pinned field per checkpoint/report/macro request.
@@ -52,49 +68,21 @@ void processStepOutputs(SimulationContext& context, const SaveField& saveField) 
                 context.devices[g].captureCanonicalCheckpointDeviceField(
                     *checkpointPopulations, context.threadBlock, checkpointStep, g);
             }
+            #ifdef PARTICLE_MODEL
+                // Particle state is device-resident, so it is captured here
+                // rather than by the worker.
+                checkCudaErrors(cudaSetDevice(GPUS_TO_USE[GPU_INDEX]));
+                context.particleField.saveCheckpoint(context.step);
+            #endif // PARTICLE_MODEL
         }
 
-        const int snapshotStep = context.step;
-        std::promise<void> snapshotOwnedPromise;
-        std::future<void> snapshotOwned = snapshotOwnedPromise.get_future();
-        // The worker holds hostSnapshotMutex while every CPU consumer reads
-        // h_fMom. Disk serialization may continue while the next GPU step runs.
-        context.hostSnapshotFuture = std::async(std::launch::async,
-            [&context, snapshotStep, checkpointStep, checkpointRequested,
-                reportRequested, macroRequested, checkpointPopulations,
-                owned = std::move(snapshotOwnedPromise)]() mutable {
-                std::lock_guard<std::mutex> workerLock(context.hostSnapshotMutex);
-
-                #ifdef PARTICLE_MODEL
-                    // Particle checkpoint state is device-resident. Capture it
-                    // before releasing the simulation through the handshake.
-                    if (checkpointRequested) {
-                        context.particleField.saveCheckpoint(snapshotStep);
-                    }
-                #endif // PARTICLE_MODEL
-
-                // Signal only after the worker owns the host snapshot and all
-                // device-resident checkpoint components have been captured.
-                owned.set_value();
-
-                if (checkpointRequested) {
-                    saveGlobalSimCheckpoint(context.hostField.h_fMom,
-                        *checkpointPopulations, checkpointStep);
-                    if (console_flush) fflush(stdout);
-                }
-                if (macroRequested && !ONLY_FINAL_MACRO) {
-                    context.hostField.saveMacrHostField(snapshotStep,
-                        context.savingMacrVtk, context.savingMacrBin, false);
-                }
-                if (reportRequested) {
-                    context.deviceField.treatDataDeviceField(context.hostField, snapshotStep);
-                }
-            });
-
-        // Release our lock, then wait until the worker has acquired ownership.
-        // After this handshake, GPU work can safely continue asynchronously.
+        // The worker only sees host state. Its future serializes h_fMom: every
+        // other user calls finishHostSnapshotTask() before taking the mutex.
+        HostSnapshotOutputView view{context.hostField, context.hostSnapshotMutex,
+            context.savingMacrVtk, context.savingMacrBin, checkpointPopulations,
+            context.step, checkpointStep, checkpointRequested, reportRequested, macroRequested};
         snapshotLock.unlock();
-        snapshotOwned.get();
+        context.hostSnapshotFuture = std::async(std::launch::async, writeHostSnapshotOutputs, std::move(view));
     }
 
     #ifdef PARTICLE_MODEL
@@ -233,19 +221,13 @@ void writeFinalOutputs(SimulationContext& context, dfloat mlups) {
 }
 
 void destroySimulation(SimulationContext& context) {
-    // saveMacrHostField may own independent VTK/BIN writers. Do not release
-    // pinned host memory until every writer reports completion.
-    while (context.savingMacrVtk) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
+    // The snapshot worker can queue VTK/BIN writes, so finish it first. Do not
+    // release pinned host memory until every queued write has completed.
+    finishHostSnapshotTask(context);
+    waitAllSaveTasks();
     #ifdef PARTICLE_MODEL
         context.particleField.waitForSaving(context.savingMacrParticle);
     #endif // PARTICLE_MODEL
-    for (size_t i = 0; i < context.savingMacrBin.size(); ++i) {
-        while (context.savingMacrBin[i]) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        }
-    }
 
     context.hostField.freeHostField();
     // CUDA objects must be destroyed on the device that created them.

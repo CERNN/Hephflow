@@ -1675,8 +1675,12 @@ typedef struct deviceField{
         }
     }
 
-    /** @brief Executes post-processing using the global host snapshot. */
-    void treatDataDeviceField(hostField &hostField, int step){
+    /**
+     * @brief Executes post-processing using the global host snapshot.
+     * @details Static so it cannot reach device state: it runs on the
+     *          asynchronous output worker while the next GPU step advances.
+     */
+    static void treatDataDeviceField(hostField &hostField, int step){
         TreatDataParams treatDataParams{};
         treatDataParams.h_fMom = hostField.h_fMom;
         treatDataParams.h_nodeType = hostField.hNodeType;

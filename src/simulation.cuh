@@ -89,6 +89,26 @@ struct SimulationContext {
     std::chrono::high_resolution_clock::time_point simulationStartTime;
 };
 
+/**
+ * @brief Everything the asynchronous output worker may access.
+ *
+ * The worker runs while the main thread advances the simulation, so it receives
+ * this view instead of SimulationContext. It holds host state only; anything
+ * resident on a device must be captured before the worker is launched.
+ */
+struct HostSnapshotOutputView {
+    HostField& hostField;
+    std::mutex& hostSnapshotMutex;
+    std::atomic<bool>& savingMacrVtk;
+    std::vector<std::atomic<bool>>& savingMacrBin;
+    std::shared_ptr<const CanonicalCheckpointHostState> checkpointPopulations;
+    int snapshotStep;
+    int checkpointStep;
+    bool checkpointRequested;
+    bool reportRequested;
+    bool macroRequested;
+};
+
 /** @brief Allocates resources, initializes/restores the domain, and seeds derived state. */
 bool initializeSimulation(SimulationContext& context);
 

@@ -103,10 +103,12 @@ void sumReductionThread_TKE(dfloat* g_idata, dfloat* g_odata, dfloat *meanMom)
 
     const bool active = blockIdx.x * blockDim.x + threadIdx.x < NX && blockIdx.y * blockDim.y + threadIdx.y < NY && blockIdx.z * blockDim.z + threadIdx.z < NZ;
     if (active) {
-        dfloat fluc_ux = (g_idata[ix] - meanMom[ix])*(g_idata[ix] - meanMom[ix]);
-        dfloat fluc_uy = (g_idata[iy] - meanMom[iy])*(g_idata[iy] - meanMom[iy]);
-        dfloat fluc_uz = (g_idata[iz] - meanMom[iz])*(g_idata[iz] - meanMom[iz]);
-        sdata[tid] = (fluc_ux*fluc_ux + fluc_uy*fluc_uy + fluc_uz*fluc_uz)/2;
+        // Stored velocities carry F_M_I_SCALE, so it is divided out squared.
+        const dfloat flucUx = loadMoment(g_idata, ix, M_UX_INDEX) - loadMoment(meanMom, ix, M_UX_INDEX);
+        const dfloat flucUy = loadMoment(g_idata, iy, M_UY_INDEX) - loadMoment(meanMom, iy, M_UY_INDEX);
+        const dfloat flucUz = loadMoment(g_idata, iz, M_UZ_INDEX) - loadMoment(meanMom, iz, M_UZ_INDEX);
+        sdata[tid] = (flucUx*flucUx + flucUy*flucUy + flucUz*flucUz)
+            / (2*F_M_I_SCALE*F_M_I_SCALE);
     } else {
         sdata[tid] = 0.0_df;
     }
@@ -164,12 +166,19 @@ void densityReductionBlocks(
     counts[tid] = active;
     __syncthreads();
 
-    for (unsigned int stride = BLOCK_LBM_SIZE / 2; stride > 0; stride >>= 1) {
-        if (tid < stride) {
-            sums[tid] += sums[tid + stride];
-            counts[tid] += counts[tid + stride];
+    // Reduction that handles non-power-of-2 block sizes
+    for (unsigned int s = BLOCK_LBM_SIZE; s > 1; ) {
+        const unsigned int half = s / 2;
+        if (tid < half) {
+            sums[tid] += sums[tid + half];
+            counts[tid] += counts[tid + half];
+            if ((s & 1) && tid == 0) {
+                sums[0] += sums[s - 1];
+                counts[0] += counts[s - 1];
+            }
         }
         __syncthreads();
+        s = half;
     }
 
     if (tid == 0) {
@@ -187,6 +196,7 @@ void densityReductionPass(
     size_t elementCount)
 {
     constexpr unsigned int REDUCTION_THREADS = 256;
+    static_assert((REDUCTION_THREADS & (REDUCTION_THREADS - 1)) == 0, "The stride-halving reduction requires a power-of-two thread count");
     __shared__ dfloat sums[REDUCTION_THREADS];
     __shared__ unsigned long long counts[REDUCTION_THREADS];
 

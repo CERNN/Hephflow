@@ -67,6 +67,9 @@ void writeBigEndian(std::ofstream& ofs, const T* data, size_t count);
 __host__
 void saveMacr(const SaveDataParams* params);
 
+/** @brief Blocks until every queued VTK/BIN write has finished. */
+void waitAllSaveTasks();
+
 /*
  *  @brief Save array content to binary file
  *  @param strFile: filename to save

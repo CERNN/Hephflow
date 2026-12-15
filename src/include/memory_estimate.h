@@ -78,7 +78,10 @@ constexpr size_t enabledMacroInterfaceFieldCount() {
     ++count; // concentration
 #endif // SECOND_DIST
     #ifdef PHI_DIST
-    count += 5; // phi, nx, ny, nz and mu
+    count += 4; // phi, nx, ny and nz
+        #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
+            ++count; // mu
+        #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
 #endif // PHI_DIST
     #ifdef LAMBDA_DIST
     ++count;

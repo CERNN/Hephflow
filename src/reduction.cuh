@@ -90,10 +90,10 @@ void sumReductionThread_SE(dfloat* g_idata, dfloat* g_odata);
 #endif //CONVECTION_DIFFUSION_TRANSPORT
 
 /**
- *  @brief Perform paralel reduction of all threads of a block of for kinetic energy
- *  @param g_idata: moment point
- *  @param g_odata: sum of moments inside the block
- *  @param m_fMom: mean moment array
+ *  @brief Sum the turbulent kinetic energy, 0.5*|u - u_mean|^2, over a block
+ *  @param g_idata: instantaneous moment array
+ *  @param g_odata: per-block energy sum, in unscaled lattice units
+ *  @param m_fMom: mean moment array, in the same storage scaling as g_idata
 */
 __global__ 
 void sumReductionThread_TKE(dfloat* g_idata, dfloat* g_odata, dfloat *m_fMom);
