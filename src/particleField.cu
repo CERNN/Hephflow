@@ -30,26 +30,18 @@ ParticleField::~ParticleField() {
 }
 
 void ParticleField::allocateMemory() {
-    if (memoryAllocated) {
-        printf("Warning: ParticleField memory already allocated\n");
-        return;
-    }
+    if (memoryAllocated) throw std::logic_error("ParticleField memory is already allocated");
 
     // Allocate host memory for particles
     particles = new (std::nothrow) Particle[NUM_PARTICLES];
-    if (particles == nullptr) {
-        printf("Error: Failed to allocate memory for particles\n");
-        exit(EXIT_FAILURE);
-    }
+    if (particles == nullptr) throw std::runtime_error("Failed to allocate memory for particles");
 
     // Allocate device memory for particle-wall forces
     cudaError_t err = cudaMalloc((void**)&d_pwForces, sizeof(ParticleWallForces));
     if (err != cudaSuccess) {
-        printf("Error: Failed to allocate device memory for wall forces: %s\n", 
-               cudaGetErrorString(err));
         delete[] particles;
         particles = nullptr;
-        exit(EXIT_FAILURE);
+        throw std::runtime_error(std::string("Failed to allocate device memory for wall forces: ") + cudaGetErrorString(err));
     }
 
     memoryAllocated = true;
@@ -58,10 +50,7 @@ void ParticleField::allocateMemory() {
 }
 
 void ParticleField::setupStreams() {
-    if (streamsCreated) {
-        printf("Warning: ParticleField streams already created\n");
-        return;
-    }
+    if (streamsCreated) throw std::logic_error("ParticleField streams are already created");
 
     checkCudaErrors(cudaStreamCreate(&streamsPart[0]));
     streamsCreated = true;
@@ -70,11 +59,8 @@ void ParticleField::setupStreams() {
     if (console_flush) fflush(stdout);
 }
 
-void ParticleField::initialize(int* step, dim3 gridBlock, dim3 threadBlock) {
-    if (!memoryAllocated) {
-        printf("Error: ParticleField memory must be allocated before initialization\n");
-        exit(EXIT_FAILURE);
-    }
+void ParticleField::initialize(int step) {
+    if (!memoryAllocated) throw std::logic_error("ParticleField memory must be allocated before initialization");
 
     printf("Creating particles...\t");
     if (console_flush) fflush(stdout);
@@ -89,23 +75,9 @@ void ParticleField::initialize(int* step, dim3 gridBlock, dim3 threadBlock) {
     printf("Update ParticlesAsSoA!\n");
     if (console_flush) fflush(stdout);
 
-    int checkpoint_state = 0;
-    
-    // Check if checkpoint exists and should be loaded
     if (LOAD_CHECKPOINT) {
-        checkpoint_state = loadSimCheckpointParticle(particlesSoA, step);
-    } else {
-        if (checkpoint_state != 0) {
-            *step = INI_STEP;
-            dim3 gridInit = gridBlock;
-            // Initialize ghost nodes
-            gridInit.z += 1;
-            
-            checkCudaErrors(cudaSetDevice(GPU_INDEX));
-            checkCudaErrors(cudaDeviceSynchronize());
-
-            getLastCudaError("Particle initialization error");
-        }
+        loadSimCheckpointParticle(particlesSoA, step);
+        printf("Loaded particle checkpoint: next step %d\n", step);
     }
 
     printf("ParticleField initialized successfully\n");
@@ -113,10 +85,7 @@ void ParticleField::initialize(int* step, dim3 gridBlock, dim3 threadBlock) {
 }
 
 void ParticleField::simulationStep(dfloat* d_fMom, unsigned int step) {
-    if (!memoryAllocated || !streamsCreated) {
-        printf("Error: ParticleField not properly initialized for simulation\n");
-        return;
-    }
+    if (!memoryAllocated || !streamsCreated) throw std::logic_error("ParticleField must be allocated and have streams before simulationStep");
 
     particleSimulation(&particlesSoA, d_fMom, streamsPart, d_pwForces, step);
 }
@@ -132,8 +101,7 @@ void ParticleField::saveCheckpoint(unsigned int step) {
     printf("Starting saveSimCheckpointParticle...\t");
     if (console_flush) fflush(stdout);
     
-    int step_int = static_cast<int>(step);
-    saveSimCheckpointParticle(particlesSoA, &step_int);
+    saveSimCheckpointParticle(particlesSoA, static_cast<int>(step));
     
     printf("done\n");
     if (console_flush) fflush(stdout);

@@ -53,7 +53,6 @@ struct SimulationContext {
 
     // streamsLBM carries each partition's normal dependency chain.
     dim3 threadBlock;
-    dim3 gridBlock;
     cudaStream_t streamsLBM[N_GPUS]{};
 
     #ifdef OVERLAP_HALO_TRANSFERS

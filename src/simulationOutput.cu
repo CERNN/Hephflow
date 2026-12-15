@@ -72,7 +72,7 @@ void processStepOutputs(SimulationContext& context, const SaveField& saveField) 
                 // Particle state is device-resident, so it is captured here
                 // rather than by the worker.
                 checkCudaErrors(cudaSetDevice(GPUS_TO_USE[GPU_INDEX]));
-                context.particleField.saveCheckpoint(context.step);
+                context.particleField.saveCheckpoint(checkpointStep);
             #endif // PARTICLE_MODEL
         }
 
@@ -195,6 +195,10 @@ void writeFinalOutputs(SimulationContext& context, dfloat mlups) {
                 checkpointPopulations, context.threadBlock, context.step, g);
         }
         saveGlobalSimCheckpoint(context.hostField.h_fMom, checkpointPopulations, context.step);
+        #ifdef PARTICLE_MODEL
+            checkCudaErrors(cudaSetDevice(GPUS_TO_USE[GPU_INDEX]));
+            context.particleField.saveCheckpoint(context.step);
+        #endif // PARTICLE_MODEL
         if (console_flush) fflush(stdout);
     }
 

@@ -10,8 +10,7 @@
 
 SimulationContext::SimulationContext()
     : devices(N_GPUS), decomposition(N_GPUS),
-      threadBlock(BLOCK_NX, BLOCK_NY, BLOCK_NZ),
-      gridBlock(decomposition[0].fullGrid) {
+      threadBlock(BLOCK_NX, BLOCK_NY, BLOCK_NZ) {
     // Reuse one host thread container for allocation, initialization, stepping,
     // and teardown without reallocating its backing storage.
     threads.reserve(N_GPUS);
@@ -228,8 +227,14 @@ bool initializeSimulation(SimulationContext& context) {
     #ifdef PARTICLE_MODEL
         // Particle coupling retains its existing single-device ownership.
         checkCudaErrors(cudaSetDevice(GPUS_TO_USE[GPU_INDEX]));
-        context.particleField.allocateMemory();
-        context.particleField.setupStreams();
+        try {
+            context.particleField.allocateMemory();
+            context.particleField.setupStreams();
+        } catch (const std::exception& error) {
+            fprintf(stderr, "Particle allocation failed: %s\n", error.what());
+            free(randomNumbers);
+            return false;
+        }
         checkCudaErrors(cudaEventCreateWithFlags(&context.particleForceFieldReady, cudaEventDisableTiming));
     #endif // PARTICLE_MODEL
 
@@ -347,7 +352,13 @@ bool initializeSimulation(SimulationContext& context) {
     if (console_flush) fflush(stdout);
 
     #ifdef PARTICLE_MODEL
-        context.particleField.initialize(&context.step, context.gridBlock, context.threadBlock);
+        checkCudaErrors(cudaSetDevice(GPUS_TO_USE[GPU_INDEX]));
+        try {
+            context.particleField.initialize(context.step);
+        } catch (const std::exception& error) {
+            fprintf(stderr, "Particle initialization failed: %s\n", error.what());
+            return false;
+        }
         context.particleField.saveInfo(context.step, context.savingMacrParticle);
     #endif // PARTICLE_MODEL
 

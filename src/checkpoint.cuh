@@ -22,9 +22,11 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <filesystem>
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstring>
+#include <stdexcept>
 #include <vector>
 
 #if defined(_WIN32)
@@ -131,13 +133,6 @@ __host__ int loadGlobalSimCheckpoint( dfloat* fMom, ghostInterfaceData ghostInte
  */
 __host__ void saveGlobalSimCheckpoint( const dfloat* globalBlockedMoments, const CanonicalCheckpointHostState& populations, int step);
 
-/**
- *  @brief Create a new folder
- *  @param foldername Folder name
- *  @return size_t Filesize
- */
-void createFolder( std::string foldername );
-
 __host__
 std::filesystem::path getExecutablePathCheckpoint();
 
@@ -211,33 +206,36 @@ __host__
 std::string getCheckpointFilenameWrite( std::string name, int gpu_index );
 
 #ifdef PARTICLE_MODEL
+/**
+ *  @brief Saves or loads the state that particles carry between time steps
+ *
+ *  Centers and collision history are stored for every particle method; marker
+ *  nodes are stored only when the case has resolved IBM particles.
+ *
+ *  @param oper __LOAD_CHECKPOINT or __SAVE_CHECKPOINT
+ *  @param particlesSoA Particles, already created from the case definition
+ *  @param step Step to save, or receives the stored step when loading
+ *  @throws std::runtime_error when a file is missing or does not match the case
+ */
 __host__
 void operateSimCheckpointParticle( int oper, ParticlesSoA& particlesSoA, int* step );
-#endif //PARTICLE_MODEL
 
-#ifdef PARTICLE_MODEL
 /**
- *  @brief Load simulation checkpoint IBM
+ *  @brief Loads the particle checkpoint that belongs to the restored fluid state
+ *  @param particlesSoA Particles, already created from the case definition
+ *  @param expectedStep Step at which the fluid checkpoint resumes
+ *  @throws std::runtime_error when the checkpoint is missing, incompatible, or from another step
+ */
+__host__
+void loadSimCheckpointParticle( ParticlesSoA& particlesSoA, int expectedStep );
+
+/**
+ *  @brief Saves the particle checkpoint
  *  @param particlesSoA Particles
- *  @param step Pointer to current step value in main
- *  @return 0 = fail to load checkpoint, 1 = load success;
+ *  @param step Step at which a restarted simulation resumes
  */
 __host__
-int loadSimCheckpointParticle( ParticlesSoA& particlesSoA, int *step );
-#endif //PARTICLE_MODEL
-
-
-#ifdef PARTICLE_MODEL
-
-/**
- *  @brief Save simulation checkpoint IMB
- *  @param particlesSoA particle
- *  @param step Pointer to current step value in main
- */
-__host__
-void saveSimCheckpointParticle( ParticlesSoA& particlesSoA, int *step );
-#endif //PARTICLE_MODEL
-
-
+void saveSimCheckpointParticle( ParticlesSoA& particlesSoA, int step );
+#endif // PARTICLE_MODEL
 
 #endif // __CHECKPOINT_H

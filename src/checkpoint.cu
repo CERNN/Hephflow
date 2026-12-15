@@ -22,27 +22,6 @@
 #include "checkpoint.cuh"
 
 
-void createFolder(std::string foldername)
-{
-    // Check if folder exists
-    struct stat buffer;
-    if (stat(foldername.c_str(), &buffer) == 0) return;
-
-    #ifdef _WIN32
-    // Windows-specific code
-        std::string cmd = "md ";
-        cmd += foldername;
-        system(cmd.c_str());
-    #else
-    // Linux/macOS-specific code
-        if (mkdir(foldername.c_str(), 0777) == -1)  // Convert foldername to C-string
-        {
-            std::cout << "Error creating folder '" << foldername << "'.\n";
-        }
-    #endif //_WIN32
-}
-
-
 std::filesystem::path getExecutablePathCheckpoint() {
     #if defined(_WIN32)
         char result[MAX_PATH];
@@ -151,7 +130,7 @@ __host__
 void writeFilesIntoDfloat3SoA(dfloat3SoA arr, const std::string foldername, const size_t arr_size_bytes, void* tmp){
     // Write x, y and z to files (portable)
     std::filesystem::path folder(foldername);
-    createFolder(folder.string());
+    std::filesystem::create_directories(folder);
     writeFileIntoArray(arr.x, (folder / "x").string(), arr_size_bytes, tmp);
     writeFileIntoArray(arr.y, (folder / "y").string(), arr_size_bytes, tmp);
     writeFileIntoArray(arr.z, (folder / "z").string(), arr_size_bytes, tmp);
@@ -545,135 +524,63 @@ int loadGlobalSimCheckpoint(
     return 1;
 }
 
-__host__
-int getStep(int gpu_index, int* /*step*/){
-    std::filesystem::path filePath = getCheckpointFilenameRead("curr_step", gpu_index) + ".bin";
-
-    std::ifstream fileread(filePath.string(), std::ios::binary);
-
-    if (!fileread) {
-        std::cerr << "Error opening file: " << filePath << std::endl;
-        return -1;
-    }
-
-    fileread.seekg(0, std::ios::end);
-    std::streampos filesize = fileread.tellg();
-
-    if (filesize < sizeof(int)) {
-        std::cerr << "Error: File smaller than expected!" << std::endl;
-        return -2;
-    }
-
-    fileread.seekg(-sizeof(int), std::ios::end);
-
-    int laststep = 0;
-    fileread.read(reinterpret_cast<char*>(&laststep), sizeof(int));
-
-    if (!fileread.good()) {
-        std::cerr << "Error reading data from file!" << std::endl;
-        return -3;
-    }
-    
-    fileread.close();
-
-    return laststep;
-}
-
 #ifdef PARTICLE_MODEL
 
 __host__
-void operateSimCheckpointParticle( 
-    int oper,
-    ParticlesSoA& particlesSoA,
-    int* step
-    )
+void operateSimCheckpointParticle(int oper, ParticlesSoA& particlesSoA, int* step)
 {
-    // Defining what functions to use (read or write to files)
-    void (*f_arr)(void*, const std::string, size_t, void*);
-    void (*f_dfloat3SoA)(dfloat3SoA, const std::string, size_t, void*);
-    std::string (*f_filename)(std::string, int);
+    if (oper != __LOAD_CHECKPOINT && oper != __SAVE_CHECKPOINT) throw std::invalid_argument("Invalid particle checkpoint operation");
 
-    if(oper == __LOAD_CHECKPOINT){
-        f_arr = &readFileIntoArray;
-        f_dfloat3SoA = &readFilesIntoDfloat3SoA;
-        f_filename = &getCheckpointFilenameRead;
-    }else if(oper == __SAVE_CHECKPOINT){
-        f_arr = &writeFileIntoArray;
-        f_dfloat3SoA = &writeFilesIntoDfloat3SoA;
-        f_filename = &getCheckpointFilenameWrite;
-    }else{
-        std::cout << "Invalid operation. Exiting\n";
-        exit(-1);
+    // Select the matching set of read or write functions.
+    const bool isLoading = oper == __LOAD_CHECKPOINT;
+    void (*operateArray)(void*, const std::string, size_t, void*) = isLoading ? &readFileIntoArray : &writeFileIntoArray;
+    void (*operateSoA)(dfloat3SoA, const std::string, size_t, void*) = isLoading ? &readFilesIntoDfloat3SoA : &writeFilesIntoDfloat3SoA;
+    std::string (*checkpointFilename)(std::string, int) = isLoading ? &getCheckpointFilenameRead : &getCheckpointFilenameWrite;
+
+    // Particles are created from the case definition before loading, so the
+    // expected sizes are known and a different setup is rejected by file size.
+    IbmNodesSoA& nodes = particlesSoA.getNodesSoA()[GPU_INDEX];
+    const size_t numNodes = particlesSoA.getMethodCount(IBM) > 0 ? nodes.getNumNodes() : 0;
+    const size_t centerBytes = NUM_PARTICLES * sizeof(ParticleCenter);
+    const size_t collisionBytes = NUM_PARTICLES * sizeof(CollisionData);
+    const size_t nodeBytes = numNodes * sizeof(dfloat);
+    const size_t nodeIndexBytes = numNodes * sizeof(unsigned int);
+    std::vector<unsigned char> staging(std::max({sizeof(int), centerBytes, collisionBytes, nodeBytes, nodeIndexBytes}));
+    void* tmp = staging.data();
+
+    operateArray(step, checkpointFilename("curr_step_particle", GPU_INDEX), sizeof(int), tmp);
+    operateArray(particlesSoA.getPCenterArray(), checkpointFilename("particles_centers", GPU_INDEX), centerBytes, tmp);
+    operateArray(particlesSoA.getCollisionDataArray(), checkpointFilename("particles_collision_history", GPU_INDEX), collisionBytes, tmp);
+    // Centers hold a pointer to their collision data, which is only valid in
+    // the process that wrote it.
+    if (isLoading) particlesSoA.bindCollisionData();
+
+    if (numNodes > 0) {
+        operateArray(nodes.getParticleCenterIdx(), checkpointFilename("IBM_nodes_centers_idx", GPU_INDEX), nodeIndexBytes, tmp);
+        operateSoA(nodes.getPos(), checkpointFilename("IBM_nodes_pos", GPU_INDEX), nodeBytes, tmp);
+        operateSoA(nodes.getOriginalRelativePos(), checkpointFilename("IBM_nodes_relative_pos", GPU_INDEX), nodeBytes, tmp);
+        operateSoA(nodes.getVel(), checkpointFilename("IBM_nodes_vel", GPU_INDEX), nodeBytes, tmp);
+        operateSoA(nodes.getVelOld(), checkpointFilename("IBM_nodes_vel_old", GPU_INDEX), nodeBytes, tmp);
+        operateSoA(nodes.getF(), checkpointFilename("IBM_nodes_f", GPU_INDEX), nodeBytes, tmp);
+        operateSoA(nodes.getDeltaF(), checkpointFilename("IBM_nodes_deltaF", GPU_INDEX), nodeBytes, tmp);
+        operateArray(nodes.getS(), checkpointFilename("IBM_nodes_S", GPU_INDEX), nodeBytes, tmp);
     }
-
-    // Everything will fit in this array
-    dfloat* tmp = (dfloat*)malloc(MEM_SIZE_POP);
-
-    // Load/save current step
-    f_arr(step, f_filename("curr_step_particle", GPU_INDEX), sizeof(int), tmp);
-    
-    ParticleMethod* methodArray = particlesSoA.getPMethod();
-    ParticleMethod& method = methodArray[GPU_INDEX];
-
-    if(method == IBM){
-        // Load particles centers positions
-        checkCudaErrors(cudaSetDevice(GPU_INDEX));
-        f_arr(particlesSoA.getPCenterArray(), f_filename("IBM_particles_centers", GPU_INDEX), NUM_PARTICLES*sizeof(ParticleCenter), tmp);
-        f_arr(particlesSoA.getCollisionDataArray(), f_filename("IBM_particles_collision_history", GPU_INDEX), NUM_PARTICLES*sizeof(CollisionData), tmp);
-        if (oper == __LOAD_CHECKPOINT) particlesSoA.bindCollisionData();
-    }
-    
-    checkCudaErrors(cudaSetDevice(GPU_INDEX));
-
-    if(method == IBM){
-
-        IbmNodesSoA* nodesArray = particlesSoA.getNodesSoA();
-        IbmNodesSoA& nSoA = nodesArray[GPU_INDEX];
-
-        // IBM nodes bytes size
-        if(oper == __LOAD_CHECKPOINT){
-            size_t filesize = getFileSize(f_filename("IBM_nodes_centers_idx.bin", GPU_INDEX));
-            nSoA.setNumNodes(filesize / sizeof(unsigned int));
-        }
-        size_t ibm_nodes_arr_size = nSoA.getNumNodes() * sizeof(dfloat);
-        size_t ibm_nodes_arr_size_uint = nSoA.getNumNodes() * sizeof(unsigned int);
-        // Load/save IBM nodes values
-        f_arr(nSoA.getParticleCenterIdx(), f_filename("IBM_nodes_centers_idx", GPU_INDEX), ibm_nodes_arr_size_uint, tmp);
-        f_dfloat3SoA(nSoA.getPos(), f_filename("IBM_nodes_pos", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_dfloat3SoA(nSoA.getVel(), f_filename("IBM_nodes_vel", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_dfloat3SoA(nSoA.getVelOld(), f_filename("IBM_nodes_vel_old", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_dfloat3SoA(nSoA.getF(), f_filename("IBM_nodes_f", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_dfloat3SoA(nSoA.getDeltaF(), f_filename("IBM_nodes_deltaF", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_arr(nSoA.getS(), f_filename("IBM_nodes_S", GPU_INDEX), ibm_nodes_arr_size, tmp);
-    }
-    
-    free(tmp);
-    
 }
+
 __host__
-int loadSimCheckpointParticle( 
-    ParticlesSoA& particlesSoA,
-    int *step
-    ){
-    step[0] = getStep(GPU_INDEX, step);
-
-    if(step[0] < INI_STEP)
-        step[0]=INI_STEP;
-
-    if (step[0]<=0){
-        std::cerr << "Starting from step " << step[0] << std::endl;
-        return 0;
+void loadSimCheckpointParticle(ParticlesSoA& particlesSoA, int expectedStep)
+{
+    int particleStep = 0;
+    operateSimCheckpointParticle(__LOAD_CHECKPOINT, particlesSoA, &particleStep);
+    if (particleStep != expectedStep) {
+        throw std::runtime_error("Particle checkpoint resumes at step " + std::to_string(particleStep) + " but the fluid checkpoint resumes at step " + std::to_string(expectedStep));
     }
-    operateSimCheckpointParticle(__LOAD_CHECKPOINT, particlesSoA, step);
-    return 1;
 }
+
 __host__
-void saveSimCheckpointParticle( 
-    ParticlesSoA& particlesSoA,
-    int *step
-    ){
+void saveSimCheckpointParticle(ParticlesSoA& particlesSoA, int step)
+{
     folderCheckpoint();
-
-    operateSimCheckpointParticle(__SAVE_CHECKPOINT, particlesSoA, step);
+    operateSimCheckpointParticle(__SAVE_CHECKPOINT, particlesSoA, &step);
 }
-#endif //PARTICLE_MODEL
+#endif // PARTICLE_MODEL

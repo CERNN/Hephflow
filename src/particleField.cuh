@@ -16,6 +16,8 @@
 #ifdef PARTICLE_MODEL
 
 #include <new>
+#include <stdexcept>
+#include <string>
 
 #include "particles/class/Particle.cuh"
 #include "particles/utils/particlesReport.cuh"
@@ -45,19 +47,20 @@ public:
 
     /**
      * @brief Allocate all particle-related memory (host and device)
+     * @throws std::logic_error when called twice, std::runtime_error when allocation fails
      */
     void allocateMemory();
 
     /**
      * @brief Initialize particles with positions, velocities, and solver method
-     * @param step Pointer to the current simulation step
-     * @param gridBlock CUDA grid dimensions for kernel launches
-     * @param threadBlock CUDA thread block dimensions for kernel launches
+     * @param step First step to simulate; a loaded particle checkpoint must match it
+     * @throws std::runtime_error when the particle checkpoint cannot be restored
      */
-    void initialize(int* step, dim3 gridBlock, dim3 threadBlock);
+    void initialize(int step);
 
     /**
      * @brief Setup CUDA streams for asynchronous particle operations
+     * @throws std::logic_error when called twice
      */
     void setupStreams();
 
@@ -77,7 +80,7 @@ public:
 
     /**
      * @brief Save checkpoint for particle state
-     * @param step Current simulation step
+     * @param step Step at which a restarted simulation resumes
      */
     void saveCheckpoint(unsigned int step);
 
