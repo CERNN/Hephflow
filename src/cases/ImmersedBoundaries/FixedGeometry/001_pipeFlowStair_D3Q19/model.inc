@@ -15,7 +15,7 @@
 /* --------------------- PHYSICS MODELS --------------------- */
 // Enable specific physics models (uncomment to activate)
 //#define THERMAL_MODEL                 // Thermal coupling
-#define PARTICLE_MODEL                  // IBM particle simulation
+//#define PARTICLE_MODEL                  // IBM particle simulation
 //#define VISCOELASTIC_MODEL                        // FENE-P viscoelastic model
 
 /* --------------------- LES MODELS --------------------- */
