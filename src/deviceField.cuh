@@ -4,6 +4,7 @@
 #include "var.h"
 #include "hostField.cuh"
 #include "ghostInterface.cuh"
+#include "saveData.cuh"
 #ifdef CURVED_BOUNDARY_CONDITION
     #include "curvedBC.cuh"
 #endif // CURVED_BOUNDARY_CONDITION
@@ -1550,6 +1551,12 @@ typedef struct deviceField{
 
     /** @brief Collects all GPU macroscopic slabs into the global host snapshot. */
     void copyMacroscopicDeviceField(hostField &hostField, deviceField* allDevices){
+        #if defined(SAVE_LOCAL_FORCES) || (defined(BC_FORCES) && defined(SAVE_BC_FORCES))
+            // Queued VTK/BIN writes read the force and source arrays in place,
+            // so they must finish before this snapshot overwrites them.
+            waitAllSaveTasks();
+        #endif // defined(SAVE_LOCAL_FORCES) || (defined(BC_FORCES) && defined(SAVE_BC_FORCES))
+
         std::vector<std::thread> copyThreads;
         copyThreads.reserve(N_GPUS);
 

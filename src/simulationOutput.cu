@@ -13,11 +13,13 @@ static void writeHostSnapshotOutputs(HostSnapshotOutputView view) {
         saveGlobalSimCheckpoint(view.hostField.h_fMom, *view.checkpointPopulations, view.checkpointStep);
         if (console_flush) fflush(stdout);
     }
-    if (view.macroRequested && !ONLY_FINAL_MACRO) {
-        view.hostField.saveMacrHostField(view.snapshotStep, view.savingMacrVtk, view.savingMacrBin, false);
-    }
+    // The macro save reorders the force and source arrays in place for output,
+    // so the report has to read them first.
     if (view.reportRequested) {
         DeviceField::treatDataDeviceField(view.hostField, view.snapshotStep);
+    }
+    if (view.macroRequested && !ONLY_FINAL_MACRO) {
+        view.hostField.saveMacrHostField(view.snapshotStep, view.savingMacrVtk, view.savingMacrBin, false);
     }
 }
 
@@ -208,6 +210,8 @@ void writeFinalOutputs(SimulationContext& context, dfloat mlups) {
     }
 
     #if MEAN_FLOW
+        // The final save above reordered the force and source arrays in place.
+        context.deviceField.copyMacroscopicDeviceField(context.hostField, context.devices.data());
         context.hostField.saveMacrHostField(INT_MAX,
             context.savingMacrVtk, context.savingMacrBin, true);
     #endif // MEAN_FLOW
