@@ -270,58 +270,21 @@ typedef struct deviceField{
             if(console_flush) fflush(stdout);
         #endif //RANDOM_NUMBERS
 
-        int checkpoint_state = 0;
         // LBM Initialization
-        if (LOAD_CHECKPOINT) {
-
-            printf("Loading checkpoint\n");
-            checkpoint_state = loadGlobalSimCheckpoint(d_fMom[g], ghostInterface[g], &step, layout, threadBlock);
-            if (checkpoint_state != 0) streamingParityOffset = 0;
-
-            // The global loader restores device faces directly from canonical
-            // logical populations. Legacy host face buffers are not involved.
-            if (false && checkpoint_state != 0){
-                interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].pop, ghostInterface[g].h_pop, cudaMemcpyHostToDevice, QF, g);
-
-                #ifdef SECOND_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].g, ghostInterface[g].h_g, cudaMemcpyHostToDevice, GF, g);
-                #endif //SECOND_DIST
-
-                #ifdef PHI_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].phi, ghostInterface[g].h_phi, cudaMemcpyHostToDevice, GF, g);
-                #endif //PHI_DIST
-
-                #ifdef LAMBDA_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].lambda, ghostInterface[g].h_lambda, cudaMemcpyHostToDevice, GF, g);
-                #endif //LAMBDA_DIST
-
-                #ifdef A_XX_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].Axx, ghostInterface[g].h_Axx, cudaMemcpyHostToDevice, GF, g);
-                #endif //A_XX_DIST
-                #ifdef A_XY_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].Axy, ghostInterface[g].h_Axy, cudaMemcpyHostToDevice, GF, g);
-                #endif //A_XY_DIST
-                #ifdef A_XZ_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].Axz, ghostInterface[g].h_Axz, cudaMemcpyHostToDevice, GF, g);
-                #endif //A_XZ_DIST
-                #ifdef A_YY_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].Ayy, ghostInterface[g].h_Ayy, cudaMemcpyHostToDevice, GF, g);
-                #endif //A_YY_DIST
-                #ifdef A_YZ_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].Ayz, ghostInterface[g].h_Ayz, cudaMemcpyHostToDevice, GF, g);
-                #endif //A_YZ_DIST
-                #ifdef A_ZZ_DIST
-                    interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].Azz, ghostInterface[g].h_Azz, cudaMemcpyHostToDevice, GF, g);
-                #endif //A_ZZ_DIST
-            }
+        if (LOAD_FIELD) {
+            // Implement LOAD_FIELD logic if needed
+        } else {
+            gpuInitialization_mom<<<gridBlock, threadBlock>>>(d_fMom[g], randomNumbers[g], localNZ, zStart);
         }
-        if (!checkpoint_state) {
-            if (LOAD_FIELD) {
-                // Implement LOAD_FIELD logic if needed
-            } else {
-                gpuInitialization_mom<<<gridBlock, threadBlock>>>(d_fMom[g], randomNumbers[g], localNZ, zStart);
-            }
-            gpuInitialization_pop<<<gridBlock, threadBlock>>>(d_fMom[g], ghostInterface[g], localNZ, layout.numBlocksZ, zStart);
+        gpuInitialization_pop<<<gridBlock, threadBlock>>>(d_fMom[g], ghostInterface[g], localNZ, layout.numBlocksZ, zStart);
+
+        // A checkpoint is loaded on top of the initial field. Streaming never
+        // writes the outer faces of non-periodic boundaries, so they must hold
+        // their initial populations in a restarted run as well.
+        if (LOAD_CHECKPOINT) {
+            printf("Loading checkpoint\n");
+            loadGlobalSimCheckpoint(d_fMom[g], ghostInterface[g], &step, layout, threadBlock);
+            streamingParityOffset = 0;
         }
 
         #ifdef STREAMING_AB
