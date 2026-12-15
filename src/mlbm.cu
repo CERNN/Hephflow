@@ -220,7 +220,11 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
         #include "fragments/conformationTransport/physical_conformation_halo.inc"
     #endif // CONFORMATION_PHYSICAL_A_HALO
     // Physical node types are initialized before collision. No active lane may
-    // retire after activeBarrier has been initialized.
+    // retire after activeBarrier has been initialized. Every active lane must
+    // also reach the same activeBarrier.arrive_and_wait() calls, in the same
+    // order: never place one inside a branch that depends on the node, such as
+    // nodeType or a block-face test. Compile-time and per-block conditions are
+    // safe.
 
     #define LOAD_HYDRO_MOMENT(moment) loadMoment(fMom, idxMom(threadIdx.x, threadIdx.y, threadIdx.z, moment, blockIdx.x, blockIdx.y, blockIdx.z), moment)
 
@@ -1070,6 +1074,12 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
     //sync threads of the block so all populations are saved
     activeBarrier.arrive_and_wait();
 
+    // xp1, xm1, ... wrap inside the block and ignore the domain edge. In a
+    // partially filled edge block they can read s_pop slots whose lanes retired
+    // before writing them. Those values are discarded: the ghost load below
+    // must overwrite every direction that crosses a block face or the domain
+    // edge, so its guards need both tests (tx == BLOCK_NX - 1 || x == NX - 1).
+    // The scalar transports rely on the same rule.
     /* pull */
 
     pop[ 1] = s_pop[idxPopBlock(xm1, threadIdx.y, threadIdx.z, 0)];
