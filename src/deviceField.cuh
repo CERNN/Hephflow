@@ -124,7 +124,7 @@ typedef struct deviceField{
     void allocateDeviceMemoryDeviceField(int g, const GpuDomainLayout& gpuLayout) {
         layout = gpuLayout;
         cudaSetDevice(GPUS_TO_USE[g]);
-        unsigned int memAllocated = 0;
+        size_t memAllocated = 0;
 
         const size_t NUMBER_LBM_NODES_LOCAL = layout.paddedNodeCount;
         const size_t MEM_SIZE_MOM_STORAGE_LOCAL = layout.momentStorageBytes;
