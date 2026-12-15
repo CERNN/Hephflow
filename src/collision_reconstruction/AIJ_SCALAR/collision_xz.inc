@@ -1,5 +1,9 @@
-AxzVar = AxzVar;
-
-Axz_qx_t30 = Axz_qx_t30 + CONF_OMEGA * (AxzVar * ux_t30 - Axz_qx_t30);
-Axz_qy_t30 = Axz_qy_t30 + CONF_OMEGA * (AxzVar * uy_t30 - Axz_qy_t30);
-Axz_qz_t30 = Axz_qz_t30 + CONF_OMEGA * (AxzVar * uz_t30 - Axz_qz_t30);
+#define SCALAR_VAR AxzVar
+#define SCALAR_FLUX_X Axz_qx_t30
+#define SCALAR_FLUX_Y Axz_qy_t30
+#define SCALAR_FLUX_Z Axz_qz_t30
+#include "collision_component.inc"
+#undef SCALAR_VAR
+#undef SCALAR_FLUX_X
+#undef SCALAR_FLUX_Y
+#undef SCALAR_FLUX_Z
