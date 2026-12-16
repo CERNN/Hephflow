@@ -141,6 +141,14 @@ void runHalfStepAndParticles(SimulationContext& context) {
         context.threads.clear();
     }
 
+    #ifdef GRADIENT_FACE_HALO
+        // Every moment update of this step is already queued on streamsLBM, so
+        // the next collision reads one complete generation of neighbors.
+        for (int g = 0; g < N_GPUS; ++g) {
+            devices[g].fillGradientHaloDeviceField(context.decomposition[g].fullGrid, context.threadBlock, g, context.streamsLBM[g]);
+        }
+    #endif // GRADIENT_FACE_HALO
+
     #ifdef CONFORMATION_PHYSICAL_A_HALO
         // All conformation mutations for n+1 precede this reconstruction on
         // streamsLBM. Exchange the reconstructed physical-A halo before n+1.

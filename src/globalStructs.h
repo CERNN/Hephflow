@@ -612,6 +612,22 @@ struct PolymerStressHaloPtrs {
 };
 
 /**
+ * @brief Previous-step moments on every CUDA-block face of one GPU.
+ *
+ * Finite differences inside the collision kernel read neighbors in other
+ * blocks from here, because those blocks may already have overwritten fMom.
+ * Neighbors across the Z ends of the GPU slab use the macro halos instead.
+ */
+struct GradientHaloPtrs {
+    dfloat* X_0;
+    dfloat* X_1;
+    dfloat* Y_0;
+    dfloat* Y_1;
+    dfloat* Z_0;
+    dfloat* Z_1;
+};
+
+/**
  * @struct DeviceKernelParams
  * @brief Parameters for gpuMomCollisionStream kernel
  * @details Consolidates all parameters previously passed via scattered macros
@@ -631,6 +647,10 @@ struct DeviceKernelParams {
     unsigned int numBlocksZ;                ///< Runtime block depth of this GPU slab.
     unsigned int zBlockOffset;              ///< Maps split-kernel launch Z to the local slab block index.
     bool mapBoundaryBlocks;                 ///< Maps a two-plane launch to local Z blocks 0 and N-1.
+
+    #ifdef GRADIENT_FACE_HALO
+        GradientHaloPtrs gradientHalo;
+    #endif // GRADIENT_FACE_HALO
 
     #ifdef CONFORMATION_PHYSICAL_A_HALO
         PolymerStressHaloPtrs polymerStressHalo;

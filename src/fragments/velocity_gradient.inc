@@ -1,49 +1,31 @@
-//THIS WORKS but is not efficient
-const int topVel = params.numBlocksZ - 1;
+// Centered velocity differences, one-sided at walls.
+const gpuDirection& uxMacroHalo = stepParity ? macroInterfaceGPUux : macroInterfaceGPUuxCopy;
+const gpuDirection& uyMacroHalo = stepParity ? macroInterfaceGPUuy : macroInterfaceGPUuyCopy;
+const gpuDirection& uzMacroHalo = stepParity ? macroInterfaceGPUuz : macroInterfaceGPUuzCopy;
 
-const int planeIdxVel = x + y * NX;
+dfloat ux_xm1 = gradientXm(M_UX_INDEX, 0);
+dfloat uy_xm1 = gradientXm(M_UY_INDEX, 1);
+dfloat uz_xm1 = gradientXm(M_UZ_INDEX, 2);
 
-dfloat ux_xm1 = fMom[idxMom(txm1, ty, tz, M_UX_INDEX, ((x - 1 + NX) % NX) / BLOCK_NX, by, bz)];
-dfloat uy_xm1 = fMom[idxMom(txm1, ty, tz, M_UY_INDEX, ((x - 1 + NX) % NX) / BLOCK_NX, by, bz)];
-dfloat uz_xm1 = fMom[idxMom(txm1, ty, tz, M_UZ_INDEX, ((x - 1 + NX) % NX) / BLOCK_NX, by, bz)];
+dfloat ux_xp1 = gradientXp(M_UX_INDEX, 0);
+dfloat uy_xp1 = gradientXp(M_UY_INDEX, 1);
+dfloat uz_xp1 = gradientXp(M_UZ_INDEX, 2);
 
-dfloat ux_xp1 = fMom[idxMom(txp1, ty, tz, M_UX_INDEX, ((x + 1) % NX) / BLOCK_NX, by, bz)];
-dfloat uy_xp1 = fMom[idxMom(txp1, ty, tz, M_UY_INDEX, ((x + 1) % NX) / BLOCK_NX, by, bz)];
-dfloat uz_xp1 = fMom[idxMom(txp1, ty, tz, M_UZ_INDEX, ((x + 1) % NX) / BLOCK_NX, by, bz)];
+dfloat ux_ym1 = gradientYm(M_UX_INDEX, 0);
+dfloat uy_ym1 = gradientYm(M_UY_INDEX, 1);
+dfloat uz_ym1 = gradientYm(M_UZ_INDEX, 2);
 
-dfloat ux_ym1 = fMom[idxMom(tx, tym1, tz, M_UX_INDEX, bx, ((y - 1 + NY) % NY) / BLOCK_NY, bz)];
-dfloat uy_ym1 = fMom[idxMom(tx, tym1, tz, M_UY_INDEX, bx, ((y - 1 + NY) % NY) / BLOCK_NY, bz)];
-dfloat uz_ym1 = fMom[idxMom(tx, tym1, tz, M_UZ_INDEX, bx, ((y - 1 + NY) % NY) / BLOCK_NY, bz)];
+dfloat ux_yp1 = gradientYp(M_UX_INDEX, 0);
+dfloat uy_yp1 = gradientYp(M_UY_INDEX, 1);
+dfloat uz_yp1 = gradientYp(M_UZ_INDEX, 2);
 
-dfloat ux_yp1 = fMom[idxMom(tx, typ1, tz, M_UX_INDEX, bx, ((y + 1) % NY) / BLOCK_NY, bz)];
-dfloat uy_yp1 = fMom[idxMom(tx, typ1, tz, M_UY_INDEX, bx, ((y + 1) % NY) / BLOCK_NY, bz)];
-dfloat uz_yp1 = fMom[idxMom(tx, typ1, tz, M_UZ_INDEX, bx, ((y + 1) % NY) / BLOCK_NY, bz)];
+dfloat ux_zm1 = gradientZm(M_UX_INDEX, 0, uxMacroHalo);
+dfloat uy_zm1 = gradientZm(M_UY_INDEX, 1, uyMacroHalo);
+dfloat uz_zm1 = gradientZm(M_UZ_INDEX, 2, uzMacroHalo);
 
-dfloat ux_zm1;
-dfloat uy_zm1;
-dfloat uz_zm1;
-
-dfloat ux_zp1;
-dfloat uy_zp1;
-dfloat uz_zp1;
-
-if (stepParity){
-    ux_zm1 = (z_local == 0) ? macroInterfaceGPUux.auxZ_1[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local-1)%BLOCK_NZ, M_UX_INDEX, bx, by, (z_local-1)/BLOCK_NZ)];
-    uy_zm1 = (z_local == 0) ? macroInterfaceGPUuy.auxZ_1[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local-1)%BLOCK_NZ, M_UY_INDEX, bx, by, (z_local-1)/BLOCK_NZ)];
-    uz_zm1 = (z_local == 0) ? macroInterfaceGPUuz.auxZ_1[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local-1)%BLOCK_NZ, M_UZ_INDEX, bx, by, (z_local-1)/BLOCK_NZ)];
-
-    ux_zp1 = (z_local + 1 >= localNZ) ? macroInterfaceGPUux.auxZ_0[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local+1)%BLOCK_NZ, M_UX_INDEX, bx, by, (z_local+1)/BLOCK_NZ)];
-    uy_zp1 = (z_local + 1 >= localNZ) ? macroInterfaceGPUuy.auxZ_0[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local+1)%BLOCK_NZ, M_UY_INDEX, bx, by, (z_local+1)/BLOCK_NZ)];
-    uz_zp1 = (z_local + 1 >= localNZ) ? macroInterfaceGPUuz.auxZ_0[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local+1)%BLOCK_NZ, M_UZ_INDEX, bx, by, (z_local+1)/BLOCK_NZ)];
-}else{
-    ux_zm1 = (z_local == 0) ? macroInterfaceGPUuxCopy.auxZ_1[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local-1)%BLOCK_NZ, M_UX_INDEX, bx, by, (z_local-1)/BLOCK_NZ)];
-    uy_zm1 = (z_local == 0) ? macroInterfaceGPUuyCopy.auxZ_1[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local-1)%BLOCK_NZ, M_UY_INDEX, bx, by, (z_local-1)/BLOCK_NZ)];
-    uz_zm1 = (z_local == 0) ? macroInterfaceGPUuzCopy.auxZ_1[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local-1)%BLOCK_NZ, M_UZ_INDEX, bx, by, (z_local-1)/BLOCK_NZ)];
-
-    ux_zp1 = (z_local + 1 >= localNZ) ? macroInterfaceGPUuxCopy.auxZ_0[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local+1)%BLOCK_NZ, M_UX_INDEX, bx, by, (z_local+1)/BLOCK_NZ)];
-    uy_zp1 = (z_local + 1 >= localNZ) ? macroInterfaceGPUuyCopy.auxZ_0[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local+1)%BLOCK_NZ, M_UY_INDEX, bx, by, (z_local+1)/BLOCK_NZ)];
-    uz_zp1 = (z_local + 1 >= localNZ) ? macroInterfaceGPUuzCopy.auxZ_0[planeIdxVel] :  fMom[idxMom(tx, ty, (z_local+1)%BLOCK_NZ, M_UZ_INDEX, bx, by, (z_local+1)/BLOCK_NZ)];
-}
+dfloat ux_zp1 = gradientZp(M_UX_INDEX, 0, uxMacroHalo);
+dfloat uy_zp1 = gradientZp(M_UY_INDEX, 1, uyMacroHalo);
+dfloat uz_zp1 = gradientZp(M_UZ_INDEX, 2, uzMacroHalo);
 
 dfloat duxdx_t30 = (ux_xp1 - ux_xm1) *0.5_df;
 dfloat duydx_t30 = (uy_xp1 - uy_xm1) *0.5_df;

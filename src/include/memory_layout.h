@@ -146,6 +146,21 @@ const size_t MEM_SIZE_MAP_BC = sizeof(uint32_t) * NUMBER_LBM_NODES;
     const size_t CONFORMATION_GRAD_BLOCK_SIZE = 0;
 #endif //COMPUTE_CONF_GRADIENT_FINITE_DIFFERENCE
 
+#ifdef GRADIENT_FACE_HALO
+    // Component order of one gradient face-halo node.
+    #ifdef GRADIENT_HALO_VELOCITY
+        constexpr int GRADIENT_HALO_VELOCITY_COUNT = 3;
+    #else
+        constexpr int GRADIENT_HALO_VELOCITY_COUNT = 0;
+    #endif // GRADIENT_HALO_VELOCITY
+    #ifdef GRADIENT_HALO_CONFORMATION
+        constexpr int GRADIENT_HALO_CONFORMATION_COUNT = 6;
+    #else
+        constexpr int GRADIENT_HALO_CONFORMATION_COUNT = 0;
+    #endif // GRADIENT_HALO_CONFORMATION
+    constexpr int GRADIENT_HALO_COMPONENTS = GRADIENT_HALO_VELOCITY_COUNT + GRADIENT_HALO_CONFORMATION_COUNT;
+#endif // GRADIENT_FACE_HALO
+
 #ifdef CONFORMATION_PHYSICAL_A_HALO
     const size_t POLYMER_STRESS_SHARED_SIZE = BLOCK_LBM_SIZE * 12;
 #else

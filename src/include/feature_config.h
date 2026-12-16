@@ -120,6 +120,20 @@
 #endif // defined(VE_FORCE_LEGACY_COEFFICIENT) && defined(VE_FORCE_FULL_DIVERGENCE)
 #endif // defined(CONFORMATION_TENSOR)
 
+// In-kernel finite differences need the previous value of every neighbor. The
+// collision kernel overwrites fMom in place, so neighbors in other CUDA blocks
+// are read from face copies published between timesteps. The direct-stress path
+// takes conformation neighbors from the physical-A halo instead.
+#ifdef COMPUTE_VEL_GRADIENT_FINITE_DIFFERENCE
+    #define GRADIENT_HALO_VELOCITY
+#endif // COMPUTE_VEL_GRADIENT_FINITE_DIFFERENCE
+#if defined(CONFORMATION_TENSOR) && defined(COMPUTE_CONF_GRADIENT_FINITE_DIFFERENCE) && !defined(CONFORMATION_DIRECT_STRESS_HALO)
+    #define GRADIENT_HALO_CONFORMATION
+#endif // defined(CONFORMATION_TENSOR) && defined(COMPUTE_CONF_GRADIENT_FINITE_DIFFERENCE) && !defined(CONFORMATION_DIRECT_STRESS_HALO)
+#if defined(GRADIENT_HALO_VELOCITY) || defined(GRADIENT_HALO_CONFORMATION)
+    #define GRADIENT_FACE_HALO
+#endif // defined(GRADIENT_HALO_VELOCITY) || defined(GRADIENT_HALO_CONFORMATION)
+
 #if defined(POWERLAW) || defined(BINGHAM) || defined(BI_VISCOSITY) || defined(HERSCHEL_BULKLEY) || defined(KEE_TURCOTEE)
     #define OMEGA_FIELD
     #define NON_NEWTONIAN_FLUID

@@ -43,6 +43,20 @@
 __global__
 void gpuMomCollisionStream(DeviceKernelParams params);
 
+#ifdef GRADIENT_FACE_HALO
+/**
+ * @brief Copies the moments used by in-kernel finite differences to the CUDA-block face halos.
+ *
+ * Runs after every block has finished a timestep, so the next collision reads
+ * one consistent generation of neighbor values.
+ *
+ * @param fMom Current device moment array.
+ * @param halo Face buffers to overwrite.
+ * @param localNZ Number of lattice planes owned by this GPU.
+ */
+__global__ void gpuFillGradientHalo(const dfloat* fMom, GradientHaloPtrs halo, size_t localNZ);
+#endif // GRADIENT_FACE_HALO
+
 #ifdef CONFORMATION_PHYSICAL_A_HALO
 /**
  * @brief Reconstructs physical A and its stored representation on CUDA-block faces for the next collision generation.

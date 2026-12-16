@@ -237,6 +237,9 @@ inline size_t runtimeDeviceBytes(const GpuDomainLayout& layout) {
     #ifdef CONFORMATION_PHYSICAL_A_HALO
     bytes += 4 * sizeof(dfloat) * 12 * (layout.ghostFaceYZCount + layout.ghostFaceXZCount + layout.ghostFaceXYCount + layout.exchangePlaneCount);
 #endif // CONFORMATION_PHYSICAL_A_HALO
+    #ifdef GRADIENT_FACE_HALO
+        bytes += 2 * sizeof(dfloat) * GRADIENT_HALO_COMPONENTS * (layout.ghostFaceYZCount + layout.ghostFaceXZCount + layout.ghostFaceXYCount);
+    #endif // GRADIENT_FACE_HALO
     return bytes;
 }
 

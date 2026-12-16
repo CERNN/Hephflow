@@ -324,6 +324,25 @@ g_idxUZ(
 }
 #endif //COMPUTE_VEL_GRADIENT_FINITE_DIFFERENCE
 
+#ifdef GRADIENT_FACE_HALO
+// Each directional face stores the velocity and/or stored conformation moments
+// listed by GRADIENT_HALO_COMPONENTS.
+__host__ __device__ __forceinline__ size_t g_idxGradientHaloX(int ty, int tz, int component, int bx, int by, int bz)
+{
+    return component + static_cast<size_t>(GRADIENT_HALO_COMPONENTS) * (ty + BLOCK_NY * (tz + BLOCK_NZ * (bx + NUM_BLOCK_X * (by + NUM_BLOCK_Y * bz))));
+}
+
+__host__ __device__ __forceinline__ size_t g_idxGradientHaloY(int tx, int tz, int component, int bx, int by, int bz)
+{
+    return component + static_cast<size_t>(GRADIENT_HALO_COMPONENTS) * (tx + BLOCK_NX * (tz + BLOCK_NZ * (bx + NUM_BLOCK_X * (by + NUM_BLOCK_Y * bz))));
+}
+
+__host__ __device__ __forceinline__ size_t g_idxGradientHaloZ(int tx, int ty, int component, int bx, int by, int bz)
+{
+    return component + static_cast<size_t>(GRADIENT_HALO_COMPONENTS) * (tx + BLOCK_NX * (ty + BLOCK_NY * (bx + NUM_BLOCK_X * (by + NUM_BLOCK_Y * bz))));
+}
+#endif // GRADIENT_FACE_HALO
+
 #ifdef CONFORMATION_PHYSICAL_A_HALO
 // Each directional face stores physical A followed by the stored tensor, both in Sym3 component order.
 __host__ __device__ __forceinline__ size_t

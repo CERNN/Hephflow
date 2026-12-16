@@ -43,6 +43,10 @@ typedef struct deviceField{
         dfloat* d_BC_Fz[N_GPUS];
     #endif //_BC_FORCES
 
+    #ifdef GRADIENT_FACE_HALO
+        GradientHaloPtrs gradientHalo[N_GPUS]{};
+    #endif // GRADIENT_FACE_HALO
+
     #ifdef CONFORMATION_PHYSICAL_A_HALO
         PolymerStressHaloPtrs polymerStressHalo[N_GPUS][2]{};
     #endif // CONFORMATION_PHYSICAL_A_HALO
@@ -144,6 +148,16 @@ typedef struct deviceField{
         checkCudaErrors(cudaMemset(dNodeType[g], 0xff,
             sizeof(unsigned int) * NUMBER_LBM_NODES_LOCAL));
         interfaceMalloc(ghostInterface[g], ghostInterfaceCopy[g], macroInterfaceGPU[g], macroInterfaceGPUCopy[g], layout);
+
+        #ifdef GRADIENT_FACE_HALO
+            const size_t gradientNodeBytes = sizeof(dfloat) * GRADIENT_HALO_COMPONENTS;
+            for (int side = 0; side < 2; ++side) {
+                checkCudaErrors(cudaMalloc((void**)(side == 0 ? &gradientHalo[g].X_0 : &gradientHalo[g].X_1), gradientNodeBytes * layout.ghostFaceYZCount));
+                checkCudaErrors(cudaMalloc((void**)(side == 0 ? &gradientHalo[g].Y_0 : &gradientHalo[g].Y_1), gradientNodeBytes * layout.ghostFaceXZCount));
+                checkCudaErrors(cudaMalloc((void**)(side == 0 ? &gradientHalo[g].Z_0 : &gradientHalo[g].Z_1), gradientNodeBytes * layout.ghostFaceXYCount));
+            }
+            memAllocated += 2 * gradientNodeBytes * (layout.ghostFaceYZCount + layout.ghostFaceXZCount + layout.ghostFaceXYCount);
+        #endif // GRADIENT_FACE_HALO
 
         #ifdef CONFORMATION_PHYSICAL_A_HALO
         // These buffers are derived block-face data, not population or inter-GPU interfaces. They have two AB
@@ -551,6 +565,10 @@ typedef struct deviceField{
         params.zBlockOffset = 0;
         params.mapBoundaryBlocks = false;
 
+        #ifdef GRADIENT_FACE_HALO
+            params.gradientHalo = gradientHalo[g];
+        #endif // GRADIENT_FACE_HALO
+
         #ifdef CONFORMATION_PHYSICAL_A_HALO
             params.polymerStressHalo = polymerStressHalo[g][params.streamingParity];
         #endif // CONFORMATION_PHYSICAL_A_HALO
@@ -904,6 +922,16 @@ typedef struct deviceField{
         #endif // DYNAMIC_SHARED_MEMORY
         #endif // SPLIT_Z_COLLISION_KERNEL
     }
+
+    #ifdef GRADIENT_FACE_HALO
+        /** @brief Publishes the block-face moments read by the next collision on GPU @p g. */
+        void fillGradientHaloDeviceField(dim3 gridBlock, dim3 threadBlock, int g, cudaStream_t stream)
+        {
+            checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+            gpuFillGradientHalo<<<gridBlock, threadBlock, 0, stream>>>(d_fMom[g], gradientHalo[g], layout.localNZ);
+            CHECK_KERNEL_ERR("Gradient halo fill kernel");
+        }
+    #endif // GRADIENT_FACE_HALO
 
     #ifdef CONFORMATION_PHYSICAL_A_HALO
     /** @brief Reconstructs physical polymer-stress halos after transport. */
@@ -1703,6 +1731,15 @@ typedef struct deviceField{
     /** @brief Releases all allocations owned by GPU @p g. */
     void freeDeviceField(int g) {
         interfaceFree(ghostInterface[g], ghostInterfaceCopy[g], macroInterfaceGPU[g], macroInterfaceGPUCopy[g]);
+
+        #ifdef GRADIENT_FACE_HALO
+            cudaFree(gradientHalo[g].X_0);
+            cudaFree(gradientHalo[g].X_1);
+            cudaFree(gradientHalo[g].Y_0);
+            cudaFree(gradientHalo[g].Y_1);
+            cudaFree(gradientHalo[g].Z_0);
+            cudaFree(gradientHalo[g].Z_1);
+        #endif // GRADIENT_FACE_HALO
 
         #ifdef CONFORMATION_PHYSICAL_A_HALO
             for (int generation=0; generation<2; ++generation) {

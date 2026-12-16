@@ -313,6 +313,15 @@ bool initializeSimulation(SimulationContext& context) {
         if constexpr (MACRO_HALOS_REQUIRED) publishMacroHalos(context);
     #endif // PHI_DIST
 
+    #ifdef GRADIENT_FACE_HALO
+        // Seed the faces from initialized/restored moments. Later timesteps
+        // refresh them in runHalfStepAndParticles().
+        for (int g = 0; g < N_GPUS; ++g) {
+            context.devices[g].fillGradientHaloDeviceField(context.decomposition[g].fullGrid, context.threadBlock, g, context.streamsLBM[g]);
+        }
+        synchronizeSimulationStreams(context);
+    #endif // GRADIENT_FACE_HALO
+
     #ifdef CONFORMATION_PHYSICAL_A_HALO
         // Seed polymer-stress generation n from initialized/restored moments.
         // Later timesteps reconstruct generation n+1 in runHalfStepAndParticles().

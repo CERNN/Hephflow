@@ -81,6 +81,10 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
         const gpuDirection macroInterfaceGPUAzzCopy = params.Azz_macroCopy;
     #endif //A_ZZ_DIST
 
+    #ifdef GRADIENT_FACE_HALO
+        const GradientHaloPtrs gradientHalo = params.gradientHalo;
+    #endif // GRADIENT_FACE_HALO
+
     #ifdef CONFORMATION_PHYSICAL_A_HALO
         const PolymerStressHaloPtrs polymerStressHalo = params.polymerStressHalo;
     #endif // CONFORMATION_PHYSICAL_A_HALO
@@ -315,6 +319,9 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
     const bool stepParity = params.streamingParity;
 
     //need to compute the gradient before the moments are recalculated
+    #ifdef GRADIENT_FACE_HALO
+        #include "fragments/gradient_neighbors.inc"
+    #endif // GRADIENT_FACE_HALO
     #ifdef COMPUTE_VEL_GRADIENT_FINITE_DIFFERENCE
         #include "fragments/velocity_gradient.inc"
     #endif //COMPUTE_VEL_GRADIENT_FINITE_DIFFERENCE
@@ -1516,6 +1523,47 @@ __global__ void gpuPackMacroHalos(const dfloat *fMom,
     #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
     #endif // PHI_DIST
 }
+
+// ============================================================================
+// GRADIENT FACE HALO
+// ============================================================================
+
+#ifdef GRADIENT_FACE_HALO
+// This must remain a separate kernel: filling the faces inside
+// gpuMomCollisionStream would mix two generations between blocks.
+__global__ void gpuFillGradientHalo(const dfloat* fMom, GradientHaloPtrs halo, size_t localNZ)
+{
+    const int tx = threadIdx.x, ty = threadIdx.y, tz = threadIdx.z;
+    const int bx = blockIdx.x, by = blockIdx.y, bz = blockIdx.z;
+    const int x = tx + BLOCK_NX * bx;
+    const int y = ty + BLOCK_NY * by;
+    const int z = tz + BLOCK_NZ * bz;
+    if (x >= NX || y >= NY || static_cast<size_t>(z) >= localNZ) return;
+
+    auto storeFace = [&](dfloat* face, size_t base) {
+        #ifdef GRADIENT_HALO_VELOCITY
+            face[base] = fMom[idxMom(tx, ty, tz, M_UX_INDEX, bx, by, bz)];
+            face[base + 1] = fMom[idxMom(tx, ty, tz, M_UY_INDEX, bx, by, bz)];
+            face[base + 2] = fMom[idxMom(tx, ty, tz, M_UZ_INDEX, bx, by, bz)];
+        #endif // GRADIENT_HALO_VELOCITY
+        #ifdef GRADIENT_HALO_CONFORMATION
+            face[base + GRADIENT_HALO_VELOCITY_COUNT] = fMom[idxMom(tx, ty, tz, A_XX_C_INDEX, bx, by, bz)];
+            face[base + GRADIENT_HALO_VELOCITY_COUNT + 1] = fMom[idxMom(tx, ty, tz, A_XY_C_INDEX, bx, by, bz)];
+            face[base + GRADIENT_HALO_VELOCITY_COUNT + 2] = fMom[idxMom(tx, ty, tz, A_XZ_C_INDEX, bx, by, bz)];
+            face[base + GRADIENT_HALO_VELOCITY_COUNT + 3] = fMom[idxMom(tx, ty, tz, A_YY_C_INDEX, bx, by, bz)];
+            face[base + GRADIENT_HALO_VELOCITY_COUNT + 4] = fMom[idxMom(tx, ty, tz, A_YZ_C_INDEX, bx, by, bz)];
+            face[base + GRADIENT_HALO_VELOCITY_COUNT + 5] = fMom[idxMom(tx, ty, tz, A_ZZ_C_INDEX, bx, by, bz)];
+        #endif // GRADIENT_HALO_CONFORMATION
+    };
+
+    if (tx == 0) storeFace(halo.X_0, g_idxGradientHaloX(ty, tz, 0, bx, by, bz));
+    if (tx == BLOCK_NX - 1 || x == NX - 1) storeFace(halo.X_1, g_idxGradientHaloX(ty, tz, 0, bx, by, bz));
+    if (ty == 0) storeFace(halo.Y_0, g_idxGradientHaloY(tx, tz, 0, bx, by, bz));
+    if (ty == BLOCK_NY - 1 || y == NY - 1) storeFace(halo.Y_1, g_idxGradientHaloY(tx, tz, 0, bx, by, bz));
+    if (tz == 0) storeFace(halo.Z_0, g_idxGradientHaloZ(tx, ty, 0, bx, by, bz));
+    if (tz == BLOCK_NZ - 1 || static_cast<size_t>(z + 1) == localNZ) storeFace(halo.Z_1, g_idxGradientHaloZ(tx, ty, 0, bx, by, bz));
+}
+#endif // GRADIENT_FACE_HALO
 
 // ============================================================================
 // PHYSICAL-CONFORMATION HALO
