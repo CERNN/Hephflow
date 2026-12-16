@@ -67,6 +67,9 @@ dfloat computeLambdaSourceFromStress(
     // thixotropic models depends on lambda. The collision kernel obtains the
     // shear rate from the local omega instead: 3 * omega * ||S|| / rho. Check
     // which one is intended when validating the lambda model.
+    // Also check the input stress: the moments passed here are the stored
+    // post-collision ones, so S is already relaxed by a factor (1 - omega). In
+    // 004_lambdaTransport this makes the breakdown rate about 30% too low.
     const dfloat eta = (TAU - 0.5_df) / 3.0_df;
     const dfloat gammaDot = (1.0_df - 0.5_df * omega) * stressMag / eta;
 
