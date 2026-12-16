@@ -64,6 +64,12 @@ fails if any checksum differs. These cases need no `_test` folder.
 A pass does not prove that there are no races, because a race may not show in a
 few runs. Use `compute-sanitizer --tool racecheck` for shared memory.
 
+Use a small grid (16^3, 2 steps) with the sanitizer: 64^3 gave no output in 40
+minutes. Version 2024.3 also reports false races on correct code that uses
+`cuda::barrier`. To check a report, replace `activeBarrier.arrive_and_wait()`
+with `__syncthreads()` in a temporary copy, on a grid that is a multiple of the
+block size. A real race is still reported there.
+
 ```bash
 python tests/run_tests.py repeat_viscoelastic repeat_phase repeat_lambda
 ```
