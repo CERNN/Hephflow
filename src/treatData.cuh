@@ -63,6 +63,16 @@ void mean_moment( dfloat *fMom,  dfloat *meanMom, int m_index, size_t step, int 
 __host__ 
 void totalKineticEnergy(const dfloat *fMom, size_t step);
 
+/**
+ *  @brief Save the domain averages of density deviation and momentum, in
+ *         lattice units. The density deviation is relative to RHO_0.
+ *  @param fMom: Pointer to the global host snapshot containing the current
+ *               macroscopic moments in blocked layout.
+ *  @param step: Current time step
+ */
+__host__
+void totalMassAndMomentum(const dfloat *fMom, size_t step);
+
 #ifdef CONVECTION_DIFFUSION_TRANSPORT
 #ifdef CONFORMATION_TENSOR
 /**

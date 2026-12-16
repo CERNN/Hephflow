@@ -74,6 +74,26 @@ block size. A real race is still reported there.
 python tests/run_tests.py repeat_viscoelastic repeat_phase repeat_lambda
 ```
 
+### Conservation (`conservation_<order>_<velocity set>`)
+
+**Purpose**: detect a collision operator that gains or loses mass or momentum.
+There is one entry for each order from `2nd` to `6th`, with `d3q19` and `d3q27`.
+
+**Method**: run 001_taylorGreen in a periodic domain with a uniform flow added,
+and compare the total mass and momentum of every report with the first one. The
+uniform flow is needed because the vortex alone has zero total momentum.
+
+The test runs in double precision. In single precision, rounding alone changed
+the mean density by 2e-5 (2nd order, D3Q19) in 1500 steps, which would hide a
+small real loss. The tolerance for both totals is 1e-11.
+
+The test has no walls or body forces, so it does not cover boundary conditions
+or the forcing terms.
+
+```bash
+python tests/run_tests.py conservation_2nd_d3q19 conservation_2nd_d3q27
+```
+
 ## Usage
 
 ### Run Tests (Recommended)

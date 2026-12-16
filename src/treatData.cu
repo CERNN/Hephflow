@@ -147,6 +147,47 @@ void totalKineticEnergy(
     saveTreatData("_totalKineticEnergy",strDataInfo.str(),step);
 }
 
+__host__
+void totalMassAndMomentum(
+    const dfloat *fMom,
+    size_t step
+){
+    // Sum in double precision: the drift to detect is far smaller than the
+    // rounding error of a single-precision sum over the whole domain.
+    double rhoDeviation = 0.0;
+    double momentumX = 0.0;
+    double momentumY = 0.0;
+    double momentumZ = 0.0;
+    for (int z = 0; z < NZ; ++z) {
+        for (int y = 0; y < NY; ++y) {
+            for (int x = 0; x < NX; ++x) {
+                const int tx = x % BLOCK_NX;
+                const int ty = y % BLOCK_NY;
+                const int tz = z % BLOCK_NZ;
+                const int bx = x / BLOCK_NX;
+                const int by = y / BLOCK_NY;
+                const int bz = z / BLOCK_NZ;
+                const double deviation = fMom[idxMom(tx, ty, tz, M_RHO_INDEX, bx, by, bz)];
+                const double rho = static_cast<double>(RHO_0) + deviation;
+                rhoDeviation += deviation;
+                momentumX += rho * fMom[idxMom(tx, ty, tz, M_UX_INDEX, bx, by, bz)];
+                momentumY += rho * fMom[idxMom(tx, ty, tz, M_UY_INDEX, bx, by, bz)];
+                momentumZ += rho * fMom[idxMom(tx, ty, tz, M_UZ_INDEX, bx, by, bz)];
+            }
+        }
+    }
+
+    const double nodes = static_cast<double>(static_cast<size_t>(NX) * NY * NZ);
+    const double momentumScale = static_cast<double>(F_M_I_SCALE) * nodes;
+
+    std::ostringstream strDataInfo("");
+    strDataInfo << std::scientific;
+    strDataInfo << std::setprecision(12);
+    strDataInfo << "step," << step << "," << rhoDeviation / nodes << "," << momentumX / momentumScale << "," << momentumY / momentumScale << "," << momentumZ / momentumScale;
+
+    saveTreatData("_totalMassAndMomentum", strDataInfo.str(), step);
+}
+
 #ifdef CONVECTION_DIFFUSION_TRANSPORT
 #ifdef CONFORMATION_TENSOR
 __host__ 

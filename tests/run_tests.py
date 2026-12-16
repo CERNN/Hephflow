@@ -206,6 +206,29 @@ TEST_SUITE = {
         'validation': 'repeatability',
         'precision': 'single'
     },
+    # One entry per collision order and velocity set. D3Q27 uses a thinner
+    # block because an 8x8x8 block exceeds the default shared memory limit.
+    **{
+        f'conservation_{order.lower()}_{velocity_set.lower()}': {
+            'case_dir': 'Newtonian/Laminar/001_taylorGreen',
+            'velocity_set': velocity_set,
+            'case_number': f'conserve_{order.lower()}_',
+            'block_size': block_size,
+            'validation': 'conservation',
+            # Rounding in single precision hides a real loss below about 1e-5.
+            'precision': 'double',
+            # Equal to TGV_MEAN_UX, TGV_MEAN_UY and TGV_MEAN_UZ in the case.
+            'mean_velocity': (0.02, -0.01, 0.015),
+            # The case reads the velocity set from this define. The
+            # velocity_set entry only names the executable.
+            'defines': [velocity_set, 'TGV_CONSERVATION_TEST', 'TGV_GRID_N=64',
+                        'TGV_REYNOLDS=1.0', 'TGV_N_STEPS=2001',
+                        f'COLLISION_TYPE=MR_LBM_{order}_ORDER',
+                        f'BLOCK_NZ={block_size[2]}']
+        }
+        for order in ('2ND', '3RD', '4TH', '5TH', '6TH')
+        for velocity_set, block_size in (('D3Q19', (8, 8, 8)), ('D3Q27', (8, 8, 4)))
+    },
     # Add more test cases here as needed:
     # '001_lidDrivenCavity_2D': {
     #     'velocity_set': 'D3Q19',
@@ -213,6 +236,10 @@ TEST_SUITE = {
     #     'block_size': (8, 8, 8)
     # },
 }
+
+# Largest accepted drift of the domain averages, see PHYSICS_TESTS.md.
+CONSERVATION_MASS_TOLERANCE = 1.0e-11
+CONSERVATION_MOMENTUM_TOLERANCE = 1.0e-11
 
 class TestRunner:
     def __init__(self, repo_root: Path):
@@ -241,6 +268,8 @@ class TestRunner:
             return None, {}
         if config.get('validation') == 'repeatability':
             return self._run_repeatability_test(case_name, config)
+        if config.get('validation') == 'conservation':
+            return self._run_conservation_test(case_name, config)
         case_dir = self.cases_dir / config.get('case_dir', case_name)
         test_dir = case_dir / "_test"
         
@@ -334,24 +363,13 @@ class TestRunner:
         print(f"[2/2] Running {runs} times...", flush=True)
         checksums = []
         for run in range(runs):
-            # Output goes next to the executable, so every run gets its own copy
-            # in an empty folder and cannot reuse a checkpoint.
-            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-                run_executable = shutil.copy2(executable, folder)
-                try:
-                    result = subprocess.run([str(run_executable)], cwd=folder, capture_output=True, timeout=600)
-                except subprocess.TimeoutExpired:
-                    results['errors'].append(f"Run {run + 1} timed out")
-                    return False, results
-            output = result.stdout.decode('utf-8', errors='ignore')
-            # The solver only reports a failed kernel launch and still exits with
-            # code 0, so the checksum would be that of the initial state.
-            if 'launch failed' in output or 'launch failed' in result.stderr.decode('utf-8', errors='ignore'):
-                results['errors'].append(f"Run {run + 1}: a CUDA kernel failed to launch")
+            output, _, error = self._run_in_empty_folder(executable)
+            if error:
+                results['errors'].append(f"Run {run + 1}: {error}")
                 return False, results
             match = re.search(r'MOMENT_CHECKSUM: ([0-9a-f]{16})', output)
-            if result.returncode != 0 or not match:
-                results['errors'].append(f"Run {run + 1} failed (exit code {result.returncode}, checksum {'found' if match else 'missing'})")
+            if not match:
+                results['errors'].append(f"Run {run + 1}: no MOMENT_CHECKSUM in the output")
                 return False, results
             checksums.append(match.group(1))
             print(f"  Run {run + 1}: {match.group(1)}", flush=True)
@@ -362,6 +380,84 @@ class TestRunner:
         results['passed'] = is_repeatable
         results['status'] = 'PASSED' if is_repeatable else 'FAILED'
         return is_repeatable, results
+
+    def _run_conservation_test(self, case_name: str, config: Dict) -> Tuple[bool, Dict]:
+        """Check that total mass and momentum stay constant in a periodic domain."""
+        print(f"\n{'='*70}\nTesting: {case_name}\n{'='*70}", flush=True)
+        results = {'case': case_name, 'status': 'FAILED', 'passed': False, 'errors': []}
+
+        print("[1/2] Compiling...", flush=True)
+        if not self._compile_phase_case(config):
+            results['errors'].append("Compilation failed")
+            return False, results
+        executable = self._find_executable(config)
+        if not executable.exists():
+            results['errors'].append(f"Executable not found: {executable}")
+            return False, results
+
+        print("[2/2] Running...", flush=True)
+        output, files, error = self._run_in_empty_folder(executable, '*_totalMassAndMomentum.txt')
+        if not error and not re.search(rf"Velocity set: {config['velocity_set']}\b", output):
+            error = f"the executable does not use {config['velocity_set']}"
+        if not error and len(files) != 1:
+            error = f"expected one file with the totals, found {len(files)}"
+        if error:
+            results['errors'].append(error)
+            return False, results
+        rows = [[float(value) for value in line.split(',')[1:]] for line in files[0].splitlines() if line.startswith('step,')]
+        if len(rows) < 2:
+            results['errors'].append(f"Expected at least 2 reports, found {len(rows)}")
+            return False, results
+
+        # max() can skip a NaN, so reject a diverged run first.
+        if not all(math.isfinite(value) for row in rows for value in row):
+            results['errors'].append("The totals are not finite")
+            return False, results
+
+        # Density deviation is relative to a mean density of 1. Momentum is
+        # relative to the magnitude of the uniform flow.
+        mean_velocity = config['mean_velocity']
+        speed = math.sqrt(sum(value * value for value in mean_velocity))
+        first = rows[0]
+        mass_drift = max(abs(row[1] - first[1]) for row in rows)
+        momentum_drift = max(abs(row[axis + 2] - first[axis + 2]) / speed for row in rows for axis in range(3))
+        initial_error = max(abs(first[axis + 2] - mean_velocity[axis]) / speed for axis in range(3))
+        checks = {
+            'mass drift': (mass_drift, CONSERVATION_MASS_TOLERANCE),
+            'momentum drift': (momentum_drift, CONSERVATION_MOMENTUM_TOLERANCE),
+            'momentum of the first report': (initial_error, CONSERVATION_MOMENTUM_TOLERANCE),
+        }
+        for name, (value, tolerance) in checks.items():
+            is_within = value <= tolerance
+            print(f"  [{'PASS' if is_within else 'FAIL'}] {name}: {value:.3e} (tolerance {tolerance:.1e})", flush=True)
+            if not is_within:
+                results['errors'].append(f"{name} {value:.3e} exceeds {tolerance:.1e}")
+        results['passed'] = not results['errors']
+        results['status'] = 'PASSED' if results['passed'] else 'FAILED'
+        return results['passed'], results
+
+    @staticmethod
+    def _run_in_empty_folder(executable: Path, output_pattern: str = None) -> Tuple[str, list, str]:
+        """
+        Run a copy of the executable in a temporary folder
+        Returns: (console output, content of each file that matches
+        output_pattern, error). The error is None on success.
+        """
+        # Output goes next to the executable, so every run gets its own copy
+        # in an empty folder and cannot reuse a checkpoint.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+            run_executable = shutil.copy2(executable, folder)
+            try:
+                result = subprocess.run([str(run_executable)], cwd=folder, capture_output=True, timeout=600)
+            except subprocess.TimeoutExpired:
+                return '', [], "timed out"
+            output = result.stdout.decode('utf-8', errors='ignore')
+            if 'launch failed' in output or 'launch failed' in result.stderr.decode('utf-8', errors='ignore'):
+                return output, [], "a CUDA kernel failed to launch"
+            if result.returncode != 0:
+                return output, [], f"failed with exit code {result.returncode}"
+            files = [path.read_text() for path in Path(folder).rglob(output_pattern)] if output_pattern else []
+            return output, files, None
 
     def _find_executable(self, config: Dict) -> Path:
         """Return the executable built for a configuration, for any GPU architecture."""
@@ -555,18 +651,18 @@ class TestRunner:
                 print(f"  [WARNING] Failed to restore memory_layout.h: {e}")
 
     def _compile_phase_case(self, config: Dict) -> bool:
-        """Compile a phase or repeatability variant without rewriting tracked configuration."""
+        """Compile a phase, repeatability or conservation variant without rewriting tracked configuration."""
         environment = os.environ.copy()
         definitions = [f"BC_PROBLEM={config['case_dir']}", *config.get('defines', [])]
         if config.get('validation') == 'phase_field':
             definitions.extend(['TESTS=1', 'PHASE_DIAGNOSTICS'])
-        compile_timeout = 900 if config.get('validation') == 'repeatability' else 300
+        compile_timeout = 300 if config.get('validation') == 'phase_field' else 900
         if config.get('precision') == 'double':
             definitions.extend(['DOUBLE_PRECISION', 'DYNAMIC_SHARED_MEMORY'])
         environment['NVCC_APPEND_FLAGS'] = ' '.join(
             f'-D{definition}' for definition in definitions)
         environment['VELOCITY_SET_OVERRIDE'] = config['velocity_set']
-        # Repeatability cases need the register limit that compile.sh applies.
+        # Repeatability and conservation cases need the register limit that compile.sh applies.
         # Without it, large kernels build but fail to launch.
         if sys.platform == 'win32' and config.get('validation') == 'phase_field':
             nvcc = shutil.which('nvcc')

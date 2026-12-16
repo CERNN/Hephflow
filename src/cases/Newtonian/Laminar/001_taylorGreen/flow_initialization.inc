@@ -3,6 +3,12 @@ ux =   U_MAX * sin((x) / L) * cos((y) / L) * cos((z) / L);
 uy = - U_MAX * cos((x) / L) * sin((y) / L) * cos((z) / L);
 uz = 0.0;
 
+#ifdef TGV_CONSERVATION_TEST
+    ux += TGV_MEAN_UX;
+    uy += TGV_MEAN_UY;
+    uz += TGV_MEAN_UZ;
+#endif // TGV_CONSERVATION_TEST
+
 
 #ifdef OMEGA_FIELD
 omega = OMEGA;

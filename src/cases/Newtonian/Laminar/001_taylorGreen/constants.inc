@@ -59,6 +59,15 @@ constexpr dfloat U_0_X = 0.0;               // Initial velocity X
 constexpr dfloat U_0_Y = 0.0;               // Initial velocity Y
 constexpr dfloat U_0_Z = 0.0;               // Initial velocity Z
 
+// The vortex alone has zero total momentum, which would hide an error that
+// scales momentum. The conservation test adds this uniform flow. Keep the
+// values equal to mean_velocity in tests/run_tests.py.
+#ifdef TGV_CONSERVATION_TEST
+    constexpr dfloat TGV_MEAN_UX = 0.02;
+    constexpr dfloat TGV_MEAN_UY = -0.01;
+    constexpr dfloat TGV_MEAN_UZ = 0.015;
+#endif // TGV_CONSERVATION_TEST
+
 /* --------------------- BOUNDARY CONDITION VALUES --------------------- */
 __device__ const dfloat UX_BC[4] = {0, 0, 0, 0};
 __device__ const dfloat UY_BC[4] = {0, 0, 0, 0};
