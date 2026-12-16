@@ -21,6 +21,7 @@ import os
 import shutil
 import statistics
 import stat
+import tempfile
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -176,6 +177,35 @@ TEST_SUITE = {
         'validation': 'particle_trajectory',
         'output_dir': 'SingleParticleSettling/test'
     },
+    # Repeatability: the same executable must give the same MOMENT_CHECKSUM on
+    # every run. A difference means that the result depends on GPU scheduling.
+    'repeat_viscoelastic': {
+        'case_dir': 'Viscoelastic/003_viscoelasticTaylorGreen',
+        'velocity_set': 'D3Q19',
+        'case_number': 'repeat_ve_',
+        'block_size': (8, 8, 8),
+        'validation': 'repeatability',
+        'precision': 'single',
+        'defines': ['HEPHFLOW_N_STEPS_OVERRIDE=200',
+                    'HEPHFLOW_VTK_SAVE_OVERRIDE=false']
+    },
+    'repeat_phase': {
+        'case_dir': 'Multiphase/007_phaseFieldVerification',
+        'velocity_set': 'D3Q19',
+        'case_number': 'repeat_phase_',
+        'block_size': (8, 8, 8),
+        'validation': 'repeatability',
+        'precision': 'single',
+        'defines': ['PHASE_TEST_STEPS=1000']
+    },
+    'repeat_lambda': {
+        'case_dir': 'ScalarTransport/004_lambdaTransport',
+        'velocity_set': 'D3Q19',
+        'case_number': 'repeat_lambda_',
+        'block_size': (8, 8, 8),
+        'validation': 'repeatability',
+        'precision': 'single'
+    },
     # Add more test cases here as needed:
     # '001_lidDrivenCavity_2D': {
     #     'velocity_set': 'D3Q19',
@@ -209,6 +239,8 @@ class TestRunner:
             print(f"[SKIP] {case_name} requires {required_gpus} GPUs; "
                   f"found {available_gpus}")
             return None, {}
+        if config.get('validation') == 'repeatability':
+            return self._run_repeatability_test(case_name, config)
         case_dir = self.cases_dir / config.get('case_dir', case_name)
         test_dir = case_dir / "_test"
         
@@ -283,6 +315,59 @@ class TestRunner:
         results['status'] = 'PASSED' if passed else 'FAILED'
         
         return passed, results
+
+    def _run_repeatability_test(self, case_name: str, config: Dict) -> Tuple[bool, Dict]:
+        """Run one executable several times and compare the final moment checksums."""
+        print(f"\n{'='*70}\nTesting: {case_name}\n{'='*70}", flush=True)
+        results = {'case': case_name, 'status': 'FAILED', 'passed': False, 'errors': []}
+
+        print("[1/2] Compiling...", flush=True)
+        if not self._compile_phase_case(config):
+            results['errors'].append("Compilation failed")
+            return False, results
+        executable = self._find_executable(config)
+        if not executable.exists():
+            results['errors'].append(f"Executable not found: {executable}")
+            return False, results
+
+        runs = config.get('runs', 4)
+        print(f"[2/2] Running {runs} times...", flush=True)
+        checksums = []
+        for run in range(runs):
+            # Output goes next to the executable, so every run gets its own copy
+            # in an empty folder and cannot reuse a checkpoint.
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+                run_executable = shutil.copy2(executable, folder)
+                try:
+                    result = subprocess.run([str(run_executable)], cwd=folder, capture_output=True, timeout=600)
+                except subprocess.TimeoutExpired:
+                    results['errors'].append(f"Run {run + 1} timed out")
+                    return False, results
+            output = result.stdout.decode('utf-8', errors='ignore')
+            # The solver only reports a failed kernel launch and still exits with
+            # code 0, so the checksum would be that of the initial state.
+            if 'launch failed' in output or 'launch failed' in result.stderr.decode('utf-8', errors='ignore'):
+                results['errors'].append(f"Run {run + 1}: a CUDA kernel failed to launch")
+                return False, results
+            match = re.search(r'MOMENT_CHECKSUM: ([0-9a-f]{16})', output)
+            if result.returncode != 0 or not match:
+                results['errors'].append(f"Run {run + 1} failed (exit code {result.returncode}, checksum {'found' if match else 'missing'})")
+                return False, results
+            checksums.append(match.group(1))
+            print(f"  Run {run + 1}: {match.group(1)}", flush=True)
+
+        is_repeatable = len(set(checksums)) == 1
+        if not is_repeatable:
+            results['errors'].append(f"{len(set(checksums))} different checksums in {runs} runs")
+        results['passed'] = is_repeatable
+        results['status'] = 'PASSED' if is_repeatable else 'FAILED'
+        return is_repeatable, results
+
+    def _find_executable(self, config: Dict) -> Path:
+        """Return the executable built for a configuration, for any GPU architecture."""
+        pattern = f"{config['case_number']}sim_{config['velocity_set']}_sm"
+        candidates = [path for path in self.bin_dir.glob(f"{pattern}*") if path.suffix in ('', '.exe')]
+        return max(candidates, key=lambda path: path.stat().st_mtime) if candidates else self.bin_dir / pattern
 
     @staticmethod
     def _available_gpu_count() -> int:
@@ -470,19 +555,20 @@ class TestRunner:
                 print(f"  [WARNING] Failed to restore memory_layout.h: {e}")
 
     def _compile_phase_case(self, config: Dict) -> bool:
-        """Compile a phase variant without rewriting tracked configuration."""
+        """Compile a phase or repeatability variant without rewriting tracked configuration."""
         environment = os.environ.copy()
-        definitions = [
-            f"BC_PROBLEM={config['case_dir']}",
-            "TESTS=1", "PHASE_DIAGNOSTICS",
-            *config.get('defines', []),
-        ]
+        definitions = [f"BC_PROBLEM={config['case_dir']}", *config.get('defines', [])]
+        if config.get('validation') == 'phase_field':
+            definitions.extend(['TESTS=1', 'PHASE_DIAGNOSTICS'])
+        compile_timeout = 900 if config.get('validation') == 'repeatability' else 300
         if config.get('precision') == 'double':
             definitions.extend(['DOUBLE_PRECISION', 'DYNAMIC_SHARED_MEMORY'])
         environment['NVCC_APPEND_FLAGS'] = ' '.join(
             f'-D{definition}' for definition in definitions)
         environment['VELOCITY_SET_OVERRIDE'] = config['velocity_set']
-        if sys.platform == 'win32':
+        # Repeatability cases need the register limit that compile.sh applies.
+        # Without it, large kernels build but fail to launch.
+        if sys.platform == 'win32' and config.get('validation') == 'phase_field':
             nvcc = shutil.which('nvcc')
             if not nvcc:
                 print("  [FAIL] nvcc is not available")
@@ -503,31 +589,31 @@ class TestRunner:
             ]
             try:
                 result = subprocess.run(command, cwd=str(self.src_dir),
-                                        capture_output=True, timeout=300)
+                                        capture_output=True, timeout=compile_timeout)
             except subprocess.TimeoutExpired:
-                print("  [TIMEOUT] Phase compilation timed out")
+                print("  [TIMEOUT] Compilation timed out")
                 return False
             if result.returncode != 0:
                 text = (result.stdout + result.stderr).decode('utf-8', errors='ignore')
-                print("  [FAIL] Phase compilation failed")
+                print("  [FAIL] Compilation failed")
                 print('\n'.join(text.splitlines()[-30:]))
                 return False
-            print("  [PASS] Phase compilation successful")
+            print("  [PASS] Compilation successful")
             return True
         try:
             result = subprocess.run(
                 ["bash", str(self.src_dir / "compile.sh"), config['case_number']],
                 cwd=str(self.src_dir), env=environment, capture_output=True,
-                timeout=300)
+                timeout=compile_timeout)
         except subprocess.TimeoutExpired:
-            print("  [TIMEOUT] Phase compilation timed out")
+            print("  [TIMEOUT] Compilation timed out")
             return False
         if result.returncode != 0:
             output = (result.stdout + result.stderr).decode('utf-8', errors='ignore')
-            print("  [FAIL] Phase compilation failed")
+            print("  [FAIL] Compilation failed")
             print('\n'.join(output.splitlines()[-30:]))
             return False
-        print("  [PASS] Phase compilation successful")
+        print("  [PASS] Compilation successful")
         return True
     
     def _run_simulation(self, case_dir: Path, case_name: str) -> bool:

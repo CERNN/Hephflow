@@ -53,6 +53,21 @@ u_z(y) = (FZ / 2*VISC) * y * (NY - y)
 - L2 error (absolute): 4.66e-05 ✓ PASS
 - L2 error (relative): 0.0182 ✗ FAIL (exceeds 1% tolerance, but < 2%)
 
+### Repeatability (`repeat_viscoelastic`, `repeat_phase`, `repeat_lambda`)
+
+**Purpose**: detect results that depend on GPU scheduling, such as a missing
+barrier or a read of memory that the same kernel overwrites.
+
+**Method**: build once, run four times, and compare `MOMENT_CHECKSUM`. The test
+fails if any checksum differs. These cases need no `_test` folder.
+
+A pass does not prove that there are no races, because a race may not show in a
+few runs. Use `compute-sanitizer --tool racecheck` for shared memory.
+
+```bash
+python tests/run_tests.py repeat_viscoelastic repeat_phase repeat_lambda
+```
+
 ## Usage
 
 ### Run Tests (Recommended)
