@@ -8,25 +8,9 @@
 #include <cuda_runtime.h>
 #include <builtin_types.h>
 
-// ------------------ CUDA kernel error check macro ------------------
-// Use `CHECK_KERNEL_ERR("label")` after a kernel launch to report launch/sync errors.
-// Generates a unique temporary variable per expansion using `__LINE__` to avoid name collisions.
-#ifndef QUIET_MAIN
-#define CUDA_CONCAT_INNER(a, b) a##b
-#define CUDA_CONCAT(a, b) CUDA_CONCAT_INNER(a, b)
-#define CHECK_KERNEL_ERR(label) do { \
-    cudaError_t CUDA_CONCAT(_err_, __LINE__) = cudaGetLastError(); \
-    if (CUDA_CONCAT(_err_, __LINE__) != cudaSuccess) { fprintf(stderr, "%s launch failed: %s\n", label, cudaGetErrorString(CUDA_CONCAT(_err_, __LINE__))); } \
-    CUDA_CONCAT(_err_, __LINE__) = cudaDeviceSynchronize(); \
-    if (CUDA_CONCAT(_err_, __LINE__) != cudaSuccess) { fprintf(stderr, "%s sync error: %s\n", label, cudaGetErrorString(CUDA_CONCAT(_err_, __LINE__))); } \
-} while(0)
-#else
-#define CUDA_CONCAT_INNER(a, b) a##b
-#define CUDA_CONCAT(a, b) CUDA_CONCAT_INNER(a, b)
-#define CHECK_KERNEL_ERR(label) do { (void)label; cudaGetLastError(); cudaDeviceSynchronize(); } while(0)
-#endif
-
-
+// Use `CHECK_KERNEL_ERR("label")` after a kernel launch. It waits for the device
+// and stops the program if the kernel failed to launch or to finish.
+#define CHECK_KERNEL_ERR(label) __checkKernelError(label, __FILE__, __LINE__)
 #define checkCudaErrors(err)  __checkCudaErrors(err,#err,__FILE__,__LINE__)
 #define getLastCudaError(msg)  __getLastCudaError(msg,__FILE__,__LINE__)
 #define checkCurandStatus(status) __checkCurandStatus(status, __FILE__, __LINE__)
@@ -59,6 +43,24 @@ inline void __checkCudaErrors(cudaError_t err, const char* const func, const cha
     {
         fprintf(stderr, "CUDA error at %s(%d)\"%s\": [%d] %s.\n",
             file, line, func, (int)err, cudaGetErrorString(err)); fflush(stderr);
+        exit(-1);
+    }
+}
+
+/**
+ * @brief Stop the program if the last kernel failed to launch or to finish
+ * @param label: kernel description used in the error message
+ * @param file: file name where the check was made
+ * @param line: line number where the check was made
+ */
+inline void __checkKernelError(const char* const label, const char* const file, const int line)
+{
+    const cudaError_t launchError = cudaGetLastError();
+    const cudaError_t syncError = cudaDeviceSynchronize();
+    if (launchError != cudaSuccess || syncError != cudaSuccess)
+    {
+        const bool isLaunchError = launchError != cudaSuccess;
+        fprintf(stderr, "%s %s at %s(%d): %s\n", label, isLaunchError ? "launch failed" : "sync error", file, line, cudaGetErrorString(isLaunchError ? launchError : syncError)); fflush(stderr);
         exit(-1);
     }
 }
