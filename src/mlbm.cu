@@ -1029,7 +1029,9 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
 
     #endif //A_ZZ_DIST
 
-
+        // The populations below reuse s_pop. Wait until every lane has pulled
+        // the last scalar distribution from it.
+        activeBarrier.arrive_and_wait();
     #endif //CONVECTION_DIFFUSION_TRANSPORT
 
     //save populations in shared memory
