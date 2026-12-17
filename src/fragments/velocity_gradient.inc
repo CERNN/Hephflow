@@ -1,7 +1,10 @@
 // Centered velocity differences, one-sided at walls.
-const gpuDirection& uxMacroHalo = stepParity ? macroInterfaceGPUux : macroInterfaceGPUuxCopy;
-const gpuDirection& uyMacroHalo = stepParity ? macroInterfaceGPUuy : macroInterfaceGPUuyCopy;
-const gpuDirection& uzMacroHalo = stepParity ? macroInterfaceGPUuz : macroInterfaceGPUuzCopy;
+const dfloat* uxHaloBack = stepParity ? macroInterfaceGPUux.auxZ_1 : macroInterfaceGPUuxCopy.auxZ_1;
+const dfloat* uxHaloFront = stepParity ? macroInterfaceGPUux.auxZ_0 : macroInterfaceGPUuxCopy.auxZ_0;
+const dfloat* uyHaloBack = stepParity ? macroInterfaceGPUuy.auxZ_1 : macroInterfaceGPUuyCopy.auxZ_1;
+const dfloat* uyHaloFront = stepParity ? macroInterfaceGPUuy.auxZ_0 : macroInterfaceGPUuyCopy.auxZ_0;
+const dfloat* uzHaloBack = stepParity ? macroInterfaceGPUuz.auxZ_1 : macroInterfaceGPUuzCopy.auxZ_1;
+const dfloat* uzHaloFront = stepParity ? macroInterfaceGPUuz.auxZ_0 : macroInterfaceGPUuzCopy.auxZ_0;
 
 dfloat ux_xm1 = gradientXm(M_UX_INDEX, 0);
 dfloat uy_xm1 = gradientXm(M_UY_INDEX, 1);
@@ -19,13 +22,13 @@ dfloat ux_yp1 = gradientYp(M_UX_INDEX, 0);
 dfloat uy_yp1 = gradientYp(M_UY_INDEX, 1);
 dfloat uz_yp1 = gradientYp(M_UZ_INDEX, 2);
 
-dfloat ux_zm1 = gradientZm(M_UX_INDEX, 0, uxMacroHalo);
-dfloat uy_zm1 = gradientZm(M_UY_INDEX, 1, uyMacroHalo);
-dfloat uz_zm1 = gradientZm(M_UZ_INDEX, 2, uzMacroHalo);
+dfloat ux_zm1 = gradientZm(M_UX_INDEX, 0, uxHaloBack);
+dfloat uy_zm1 = gradientZm(M_UY_INDEX, 1, uyHaloBack);
+dfloat uz_zm1 = gradientZm(M_UZ_INDEX, 2, uzHaloBack);
 
-dfloat ux_zp1 = gradientZp(M_UX_INDEX, 0, uxMacroHalo);
-dfloat uy_zp1 = gradientZp(M_UY_INDEX, 1, uyMacroHalo);
-dfloat uz_zp1 = gradientZp(M_UZ_INDEX, 2, uzMacroHalo);
+dfloat ux_zp1 = gradientZp(M_UX_INDEX, 0, uxHaloFront);
+dfloat uy_zp1 = gradientZp(M_UY_INDEX, 1, uyHaloFront);
+dfloat uz_zp1 = gradientZp(M_UZ_INDEX, 2, uzHaloFront);
 
 dfloat duxdx_t30 = (ux_xp1 - ux_xm1) *0.5_df;
 dfloat duydx_t30 = (uy_xp1 - uy_xm1) *0.5_df;
