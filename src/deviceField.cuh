@@ -1257,11 +1257,14 @@ typedef struct deviceField{
             const size_t scalarPlaneSize = layout.exchangePlaneCount * GF;
             const size_t scalarHaloSize = scalarPlaneSize * sizeof(dfloat);
             const size_t scalarTopOffset = (allDevices[g].layout.numBlocksZ - 1) * scalarPlaneSize;
+            // Transported fields always use the AA layout, also with STREAMING_AB,
+            // so their halo buffer follows the step parity.
+            auto& scalarDstIface = stepParity ? allDevices[gNext].ghostInterface[gNext] : allDevices[gNext].ghostInterfaceCopy[gNext];
         #endif // defined(SECOND_DIST) || defined(PHI_DIST) || defined(LAMBDA_DIST) ||
 
         #ifdef SECOND_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.gAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.gAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].g.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1269,7 +1272,7 @@ typedef struct deviceField{
 
         #ifdef PHI_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.phiAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.phiAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].phi.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1277,7 +1280,7 @@ typedef struct deviceField{
 
         #ifdef LAMBDA_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.lambdaAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.lambdaAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].lambda.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1285,7 +1288,7 @@ typedef struct deviceField{
 
         #ifdef A_XX_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AxxAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.AxxAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].Axx.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1293,7 +1296,7 @@ typedef struct deviceField{
 
         #ifdef A_XY_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AxyAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.AxyAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].Axy.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1301,7 +1304,7 @@ typedef struct deviceField{
 
         #ifdef A_XZ_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AxzAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.AxzAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].Axz.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1309,7 +1312,7 @@ typedef struct deviceField{
 
         #ifdef A_YY_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AyyAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.AyyAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].Ayy.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1317,7 +1320,7 @@ typedef struct deviceField{
 
         #ifdef A_YZ_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AyzAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.AyzAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].Ayz.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1325,7 +1328,7 @@ typedef struct deviceField{
 
         #ifdef A_ZZ_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AzzAux.Z_1, GPUS_TO_USE[gNext],
+            scalarDstIface.AzzAux.Z_1, GPUS_TO_USE[gNext],
             allDevices[g].ghostInterface[g].Azz.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
             scalarHaloSize, streamLBM
             ));
@@ -1359,11 +1362,14 @@ typedef struct deviceField{
             defined(A_YY_DIST) || defined(A_YZ_DIST) || defined(A_ZZ_DIST)
             const size_t scalarPlaneSize = layout.exchangePlaneCount * GF;
             const size_t scalarHaloSize = scalarPlaneSize * sizeof(dfloat);
+            // Transported fields always use the AA layout, also with STREAMING_AB,
+            // so their halo buffer follows the step parity.
+            auto& scalarDstIface = stepParity ? allDevices[g].ghostInterface[g] : allDevices[g].ghostInterfaceCopy[g];
         #endif // defined(SECOND_DIST) || defined(PHI_DIST) || defined(LAMBDA_DIST) ||
 
         #ifdef SECOND_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.gAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.gAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].g.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
@@ -1371,7 +1377,7 @@ typedef struct deviceField{
 
         #ifdef PHI_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.phiAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.phiAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].phi.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
@@ -1379,7 +1385,7 @@ typedef struct deviceField{
 
         #ifdef LAMBDA_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.lambdaAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.lambdaAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].lambda.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
@@ -1387,7 +1393,7 @@ typedef struct deviceField{
 
         #ifdef A_XX_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AxxAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.AxxAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].Axx.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
@@ -1395,7 +1401,7 @@ typedef struct deviceField{
 
         #ifdef A_XY_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AxyAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.AxyAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].Axy.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
@@ -1403,7 +1409,7 @@ typedef struct deviceField{
 
         #ifdef A_XZ_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AxzAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.AxzAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].Axz.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
@@ -1411,7 +1417,7 @@ typedef struct deviceField{
 
         #ifdef A_YY_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AyyAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.AyyAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].Ayy.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
@@ -1419,7 +1425,7 @@ typedef struct deviceField{
 
         #ifdef A_YZ_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AyzAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.AyzAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].Ayz.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
@@ -1427,7 +1433,7 @@ typedef struct deviceField{
 
         #ifdef A_ZZ_DIST
             checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.AzzAux.Z_0, GPUS_TO_USE[g],
+            scalarDstIface.AzzAux.Z_0, GPUS_TO_USE[g],
             allDevices[gNext].ghostInterface[gNext].Azz.Z_0, GPUS_TO_USE[gNext],
             scalarHaloSize, streamLBM
             ));
