@@ -39,30 +39,23 @@ if (ty == (BLOCK_NY - 1) || y == NY - 1) {
     pop[ 4] = pushYNeg[idxPopY(tx, tz, 0, bx, by, bz)];
     pop[ 8] = pushYNeg[idxPopY(tx, tz, 1, bx, by, bz)];
     pop[12] = pushYNeg[idxPopY(tx, tz, 2, bx, by, bz)];
-    pop[13] = pushYNeg[idxPopY(tx, tz, 3, bx, by, bz)];
+    pop[13] = pushYNeg[idxPopY(txm1, tz, 3, pushBxAtWest, byp1, bz)];
     pop[18] = pushYNeg[idxPopY(tx, tz, 4, bx, by, bz)];
 }
 
+// Read the slots that popSave_esoteric_push.inc overwrites. Both wrap in Z inside
+// this GPU, so these schemes support one GPU only (see var.h).
 if (tz == 0) {
-    const dfloat* zSource = (bz == 0)
-        ? (stepParity ? ghostInterface.auxZ_1 : ghostInterfaceCopy.auxZ_1)
-        : pushZPos;
-    const int sourceBz = (bz == 0) ? 0 : bzm1;
-    pop[ 5] = zSource[idxPopZ(tx,   ty,   0, bx,           by,            sourceBz)];
-    pop[ 9] = zSource[idxPopZ(txm1, ty,   1, pushBxAtWest, by,            sourceBz)];
-    pop[11] = zSource[idxPopZ(tx,   tym1, 2, bx,           pushByAtSouth, sourceBz)];
-    pop[16] = zSource[idxPopZ(tx,   ty,   3, bx,           by,            sourceBz)];
-    pop[18] = zSource[idxPopZ(tx,   ty,   4, bx,           by,            sourceBz)];
+    pop[ 5] = pushZPos[idxPopZ(tx,   ty,   0, bx,           by,            bzm1)];
+    pop[ 9] = pushZPos[idxPopZ(txm1, ty,   1, pushBxAtWest, by,            bzm1)];
+    pop[11] = pushZPos[idxPopZ(tx,   tym1, 2, bx,           pushByAtSouth, bzm1)];
+    pop[16] = pushZPos[idxPopZ(tx,   ty,   3, bx,           by,            bz)];
+    pop[18] = pushZPos[idxPopZ(tx,   ty,   4, bx,           by,            bz)];
 }
 if (tz == (BLOCK_NZ - 1) || z_local + 1 >= localNZ) {
-    const bool slabTop = (bz + 1 == params.numBlocksZ);
-    const dfloat* zSource = slabTop
-        ? (stepParity ? ghostInterface.auxZ_0 : ghostInterfaceCopy.auxZ_0)
-        : pushZNeg;
-    const int sourceBz = slabTop ? 0 : bz;
-    pop[ 6] = zSource[idxPopZ(tx, ty, 0, bx, by, sourceBz)];
-    pop[10] = zSource[idxPopZ(tx, ty, 1, bx, by, sourceBz)];
-    pop[12] = zSource[idxPopZ(tx, ty, 2, bx, by, sourceBz)];
-    pop[15] = zSource[idxPopZ(tx, ty, 3, bx, by, sourceBz)];
-    pop[17] = zSource[idxPopZ(tx, ty, 4, bx, by, sourceBz)];
+    pop[ 6] = pushZNeg[idxPopZ(tx, ty, 0, bx, by, bz)];
+    pop[10] = pushZNeg[idxPopZ(tx, ty, 1, bx, by, bz)];
+    pop[12] = pushZNeg[idxPopZ(tx, ty, 2, bx, by, bz)];
+    pop[15] = pushZNeg[idxPopZ(txm1, ty, 3, pushBxAtWest, by, bzp1)];
+    pop[17] = pushZNeg[idxPopZ(tx, tym1, 4, bx, pushByAtSouth, bzp1)];
 }

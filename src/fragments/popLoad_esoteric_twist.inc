@@ -41,26 +41,19 @@ if (ty == (BLOCK_NY - 1) || y == NY - 1) {
     pop[18] = twistYNeg[idxPopY(tx,   tz,   4, bx,            byp1, bz)];
 }
 
+// Read the slots that popSave_esoteric_twist.inc overwrites. Both wrap in Z inside
+// this GPU, so these schemes support one GPU only (see var.h).
 if (tz == 0) {
-    const dfloat* zSource = (bz == 0)
-        ? (stepParity ? ghostInterface.auxZ_1 : ghostInterfaceCopy.auxZ_1)
-        : twistZPos;
-    const int sourceBz = (bz == 0) ? 0 : bz;
-    pop[ 5] = zSource[idxPopZ(tx,   ty,   0, bx,            by,             sourceBz)];
-    pop[ 9] = zSource[idxPopZ(tx,   ty,   1, bx,            by,             sourceBz)];
-    pop[11] = zSource[idxPopZ(tx,   ty,   2, bx,            by,             sourceBz)];
-    pop[16] = zSource[idxPopZ(txp1, ty,   3, twistBxAtEast, by,             sourceBz)];
-    pop[18] = zSource[idxPopZ(tx,   typ1, 4, bx,            twistByAtNorth, sourceBz)];
+    pop[ 5] = twistZPos[idxPopZ(tx,   ty,   0, bx,            by,             bz)];
+    pop[ 9] = twistZPos[idxPopZ(tx,   ty,   1, bx,            by,             bz)];
+    pop[11] = twistZPos[idxPopZ(tx,   ty,   2, bx,            by,             bz)];
+    pop[16] = twistZPos[idxPopZ(txp1, ty,   3, twistBxAtEast, by,             bz)];
+    pop[18] = twistZPos[idxPopZ(tx,   typ1, 4, bx,            twistByAtNorth, bz)];
 }
 if (tz == (BLOCK_NZ - 1) || z_local + 1 >= localNZ) {
-    const bool slabTop = (bz + 1 == params.numBlocksZ);
-    const dfloat* zSource = slabTop
-        ? (stepParity ? ghostInterface.auxZ_0 : ghostInterfaceCopy.auxZ_0)
-        : twistZNeg;
-    const int sourceBz = slabTop ? 0 : bzp1;
-    pop[ 6] = zSource[idxPopZ(tx,   ty,   0, bx,            by,             sourceBz)];
-    pop[10] = zSource[idxPopZ(txp1, ty,   1, twistBxAtEast, by,             sourceBz)];
-    pop[12] = zSource[idxPopZ(tx,   typ1, 2, bx,            twistByAtNorth, sourceBz)];
-    pop[15] = zSource[idxPopZ(tx,   ty,   3, bx,            by,             sourceBz)];
-    pop[17] = zSource[idxPopZ(tx,   ty,   4, bx,            by,             sourceBz)];
+    pop[ 6] = twistZNeg[idxPopZ(tx,   ty,   0, bx,            by,             bzp1)];
+    pop[10] = twistZNeg[idxPopZ(txp1, ty,   1, twistBxAtEast, by,             bzp1)];
+    pop[12] = twistZNeg[idxPopZ(tx,   typ1, 2, bx,            twistByAtNorth, bzp1)];
+    pop[15] = twistZNeg[idxPopZ(tx,   ty,   3, bx,            by,             bzp1)];
+    pop[17] = twistZNeg[idxPopZ(tx,   ty,   4, bx,            by,             bzp1)];
 }

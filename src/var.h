@@ -75,6 +75,9 @@ constexpr bool MACRO_HALOS_REQUIRED = (N_GPUS > 1);
 
 static_assert(NX > 0 && NY > 0 && NZ > 0, "Domain dimensions must be positive");
 static_assert(N_GPUS > 0 && N_GPUS <= NZ, "N_GPUS must be between one and NZ");
+#if defined(STREAMING_AA_ESOTERIC_PULL) || defined(STREAMING_AA_ESOTERIC_TWIST) || defined(STREAMING_AA_ESOTERIC_PUSH)
+    static_assert(N_GPUS == 1, "Esoteric streaming stores wrap in Z inside one GPU and do not support multi-GPU runs");
+#endif // defined(STREAMING_AA_ESOTERIC_PULL) || defined(STREAMING_AA_ESOTERIC_TWIST) || defined(STREAMING_AA_ESOTERIC_PUSH)
 
 #ifndef HEPHFLOW_SKIP_CONSTEXPR_MATH_TESTS
 
