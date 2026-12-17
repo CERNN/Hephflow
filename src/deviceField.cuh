@@ -695,32 +695,6 @@ typedef struct deviceField{
                 #endif
             #endif //CONFORMATION_TENSOR
         #endif //SAVE_LOCAL_FORCES
-
-        #ifdef LOCAL_FORCES
-        params.fx_macro.Z_0 = macroInterfaceGPU[g].fx.Z_0;
-        params.fx_macro.Z_1 = macroInterfaceGPU[g].fx.Z_1;
-        params.fx_macro.auxZ_0 = macroInterfaceGPU[g].fx.auxZ_0;
-        params.fx_macro.auxZ_1 = macroInterfaceGPU[g].fx.auxZ_1;
-
-        params.fx_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].fx.auxZ_0;
-        params.fx_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].fx.auxZ_1;
-
-        params.fy_macro.Z_0 = macroInterfaceGPU[g].fy.Z_0;
-        params.fy_macro.Z_1 = macroInterfaceGPU[g].fy.Z_1;
-        params.fy_macro.auxZ_0 = macroInterfaceGPU[g].fy.auxZ_0;
-        params.fy_macro.auxZ_1 = macroInterfaceGPU[g].fy.auxZ_1;
-
-        params.fy_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].fy.auxZ_0;
-        params.fy_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].fy.auxZ_1;
-
-        params.fz_macro.Z_0 = macroInterfaceGPU[g].fz.Z_0;
-        params.fz_macro.Z_1 = macroInterfaceGPU[g].fz.Z_1;
-        params.fz_macro.auxZ_0 = macroInterfaceGPU[g].fz.auxZ_0;
-        params.fz_macro.auxZ_1 = macroInterfaceGPU[g].fz.auxZ_1;
-
-        params.fz_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].fz.auxZ_0;
-        params.fz_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].fz.auxZ_1;
-        #endif //LOCAL_FORCES
         
         #ifdef CURVED_BOUNDARY_CONDITION
         params.d_curvedBC = d_curvedBC[g];
@@ -1040,26 +1014,6 @@ typedef struct deviceField{
             allDevices[gNext].macroInterfaceGPU[gNext].uz.Z_0, GPUS_TO_USE[gNext],
             MacroHaloSize, streamLBM
         ));       
-        
-        #ifdef LOCAL_FORCES
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.fx.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].fx.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-        ));
-
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.fy.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].fy.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-        ));
-
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.fz.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].fz.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-        )); 
-        #endif //LOCAL_FORCES
 
         #ifdef SECOND_DIST
         checkCudaErrors(cudaMemcpyPeerAsync(

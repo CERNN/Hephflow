@@ -239,12 +239,12 @@ __host__ void ParticlesSoA::updateParticlesAsSoA(Particle* particles){
 
     checkCudaErrors(cudaSetDevice(GPUS_TO_USE[0]));
     checkCudaErrors(cudaMallocManaged((void**)&this->pCenterArray,       sizeof(ParticleCenter) * NUM_PARTICLES));
-    checkCudaErrors(cudaMallocManaged((void**)&this->collisionDataArray,        sizeof(CollisionData)  * NUM_PARTICLES));
-    checkCudaErrors(cudaMallocManaged((void**)&this->pShape,                    sizeof(ParticleShape)  * NUM_PARTICLES));
+    checkCudaErrors(cudaMalloc((void**)&this->collisionDataArray,        sizeof(CollisionData)  * NUM_PARTICLES));
+    checkCudaErrors(cudaMalloc((void**)&this->pShape,                    sizeof(ParticleShape)  * NUM_PARTICLES));
     checkCudaErrors(cudaMallocManaged((void**)&this->pMethod,            sizeof(ParticleMethod) * NUM_PARTICLES));
-    checkCudaErrors(cudaMallocManaged((void**)&this->collisionFlags,            sizeof(unsigned char)  * NUM_PARTICLES));
-    checkCudaErrors(cudaMallocManaged((void**)&this->pibmForceArray,            sizeof(dfloat3)         * NUM_PARTICLES));
-    checkCudaErrors(cudaMallocManaged((void**)&this->pibmForceCorrectionArray,  sizeof(dfloat3)         * NUM_PARTICLES));
+    checkCudaErrors(cudaMalloc((void**)&this->collisionFlags,            sizeof(unsigned char)  * NUM_PARTICLES));
+    checkCudaErrors(cudaMalloc((void**)&this->pibmForceArray,            sizeof(dfloat3)         * NUM_PARTICLES));
+    checkCudaErrors(cudaMalloc((void**)&this->pibmForceCorrectionArray,  sizeof(dfloat3)         * NUM_PARTICLES));
 
     this->pCenterLastPos = (dfloat3*)malloc(sizeof(dfloat3)*NUM_PARTICLES);
     this->pCenterLastWPos = (dfloat3*)malloc(sizeof(dfloat3) * NUM_PARTICLES);
