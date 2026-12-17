@@ -135,11 +135,18 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
                 allInterfaces.pop.Y_0, allInterfaces.pop.Y_1,
                 allInterfaces.pop.Z_0, allInterfaces.pop.Z_1,
                 allInterfaces.popAux.Z_0, allInterfaces.popAux.Z_1};
-            const ghostFacePtrs ghostInterfaceCopy{
-                allInterfacesCopy.pop.X_0, allInterfacesCopy.pop.X_1,
-                allInterfacesCopy.pop.Y_0, allInterfacesCopy.pop.Y_1,
-                allInterfacesCopy.pop.Z_0, allInterfacesCopy.pop.Z_1,
-                allInterfacesCopy.popAux.Z_0, allInterfacesCopy.popAux.Z_1};
+            #ifdef STREAMING_AB
+                // As in gpuMomCollisionStream, AB keeps the halos of the
+                // current generation next to its faces. The copy still holds
+                // the halos of the previous step.
+                const ghostFacePtrs ghostInterfaceCopy = ghostInterface;
+            #else
+                const ghostFacePtrs ghostInterfaceCopy{
+                    allInterfacesCopy.pop.X_0, allInterfacesCopy.pop.X_1,
+                    allInterfacesCopy.pop.Y_0, allInterfacesCopy.pop.Y_1,
+                    allInterfacesCopy.pop.Z_0, allInterfacesCopy.pop.Z_1,
+                    allInterfacesCopy.popAux.Z_0, allInterfacesCopy.popAux.Z_1};
+            #endif // STREAMING_AB
 
 
         #ifdef COOPERATIVE_GHOST_LOAD_MASK
