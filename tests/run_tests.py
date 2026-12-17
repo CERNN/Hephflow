@@ -675,10 +675,14 @@ class TestRunner:
                 f"{config['case_number']}sim_{config['velocity_set']}_"
                 f"sm{cuda_arch}.exe")
             sources = sorted(str(path) for path in self.src_dir.rglob('*.cu'))
+            # Same limit as compile.sh. A kernel above it builds but cannot start.
+            block_nx, block_ny, block_nz = config['block_size']
+            max_registers = min(255, 65536 // (block_nx * block_ny * block_nz))
             command = [
                 nvcc, '--std=c++17',
                 '-gencode', f'arch=compute_{cuda_arch},code=sm_{cuda_arch}',
-                '-rdc=true', '-O3', f'-DSM_{cuda_arch}',
+                '-rdc=true', '-O3', f'--maxrregcount={max_registers}',
+                f'-DSM_{cuda_arch}',
                 *[f'-D{definition}' for definition in definitions],
                 '-I', str(self.src_dir), *sources,
                 '-diag-suppress', '39', '-diag-suppress', '179',
