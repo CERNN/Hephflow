@@ -4,12 +4,18 @@
 // the log-conformation Frechet force path.
 
 // Fetch neighboring values for all six stored components.
-const gpuDirection& AxxMacroHalo = stepParity ? macroInterfaceGPUAxx : macroInterfaceGPUAxxCopy;
-const gpuDirection& AxyMacroHalo = stepParity ? macroInterfaceGPUAxy : macroInterfaceGPUAxyCopy;
-const gpuDirection& AxzMacroHalo = stepParity ? macroInterfaceGPUAxz : macroInterfaceGPUAxzCopy;
-const gpuDirection& AyyMacroHalo = stepParity ? macroInterfaceGPUAyy : macroInterfaceGPUAyyCopy;
-const gpuDirection& AyzMacroHalo = stepParity ? macroInterfaceGPUAyz : macroInterfaceGPUAyzCopy;
-const gpuDirection& AzzMacroHalo = stepParity ? macroInterfaceGPUAzz : macroInterfaceGPUAzzCopy;
+const dfloat* AxxHaloBack = stepParity ? macroInterfaceGPUAxx.auxZ_1 : macroInterfaceGPUAxxCopy.auxZ_1;
+const dfloat* AxxHaloFront = stepParity ? macroInterfaceGPUAxx.auxZ_0 : macroInterfaceGPUAxxCopy.auxZ_0;
+const dfloat* AxyHaloBack = stepParity ? macroInterfaceGPUAxy.auxZ_1 : macroInterfaceGPUAxyCopy.auxZ_1;
+const dfloat* AxyHaloFront = stepParity ? macroInterfaceGPUAxy.auxZ_0 : macroInterfaceGPUAxyCopy.auxZ_0;
+const dfloat* AxzHaloBack = stepParity ? macroInterfaceGPUAxz.auxZ_1 : macroInterfaceGPUAxzCopy.auxZ_1;
+const dfloat* AxzHaloFront = stepParity ? macroInterfaceGPUAxz.auxZ_0 : macroInterfaceGPUAxzCopy.auxZ_0;
+const dfloat* AyyHaloBack = stepParity ? macroInterfaceGPUAyy.auxZ_1 : macroInterfaceGPUAyyCopy.auxZ_1;
+const dfloat* AyyHaloFront = stepParity ? macroInterfaceGPUAyy.auxZ_0 : macroInterfaceGPUAyyCopy.auxZ_0;
+const dfloat* AyzHaloBack = stepParity ? macroInterfaceGPUAyz.auxZ_1 : macroInterfaceGPUAyzCopy.auxZ_1;
+const dfloat* AyzHaloFront = stepParity ? macroInterfaceGPUAyz.auxZ_0 : macroInterfaceGPUAyzCopy.auxZ_0;
+const dfloat* AzzHaloBack = stepParity ? macroInterfaceGPUAzz.auxZ_1 : macroInterfaceGPUAzzCopy.auxZ_1;
+const dfloat* AzzHaloFront = stepParity ? macroInterfaceGPUAzz.auxZ_0 : macroInterfaceGPUAzzCopy.auxZ_0;
 
 dfloat Axx_xm1 = gradientXm(A_XX_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT);
 dfloat Axy_xm1 = gradientXm(A_XY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 1);
@@ -39,19 +45,19 @@ dfloat Ayy_yp1 = gradientYp(A_YY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 3);
 dfloat Ayz_yp1 = gradientYp(A_YZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 4);
 dfloat Azz_yp1 = gradientYp(A_ZZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 5);
 
-dfloat Axx_zm1 = gradientZm(A_XX_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT, AxxMacroHalo);
-dfloat Axy_zm1 = gradientZm(A_XY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 1, AxyMacroHalo);
-dfloat Axz_zm1 = gradientZm(A_XZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 2, AxzMacroHalo);
-dfloat Ayy_zm1 = gradientZm(A_YY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 3, AyyMacroHalo);
-dfloat Ayz_zm1 = gradientZm(A_YZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 4, AyzMacroHalo);
-dfloat Azz_zm1 = gradientZm(A_ZZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 5, AzzMacroHalo);
+dfloat Axx_zm1 = gradientZm(A_XX_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT, AxxHaloBack);
+dfloat Axy_zm1 = gradientZm(A_XY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 1, AxyHaloBack);
+dfloat Axz_zm1 = gradientZm(A_XZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 2, AxzHaloBack);
+dfloat Ayy_zm1 = gradientZm(A_YY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 3, AyyHaloBack);
+dfloat Ayz_zm1 = gradientZm(A_YZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 4, AyzHaloBack);
+dfloat Azz_zm1 = gradientZm(A_ZZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 5, AzzHaloBack);
 
-dfloat Axx_zp1 = gradientZp(A_XX_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT, AxxMacroHalo);
-dfloat Axy_zp1 = gradientZp(A_XY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 1, AxyMacroHalo);
-dfloat Axz_zp1 = gradientZp(A_XZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 2, AxzMacroHalo);
-dfloat Ayy_zp1 = gradientZp(A_YY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 3, AyyMacroHalo);
-dfloat Ayz_zp1 = gradientZp(A_YZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 4, AyzMacroHalo);
-dfloat Azz_zp1 = gradientZp(A_ZZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 5, AzzMacroHalo);
+dfloat Axx_zp1 = gradientZp(A_XX_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT, AxxHaloFront);
+dfloat Axy_zp1 = gradientZp(A_XY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 1, AxyHaloFront);
+dfloat Axz_zp1 = gradientZp(A_XZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 2, AxzHaloFront);
+dfloat Ayy_zp1 = gradientZp(A_YY_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 3, AyyHaloFront);
+dfloat Ayz_zp1 = gradientZp(A_YZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 4, AyzHaloFront);
+dfloat Azz_zp1 = gradientZp(A_ZZ_C_INDEX, GRADIENT_HALO_VELOCITY_COUNT + 5, AzzHaloFront);
 
 // Compute derivatives
 dfloat dAxxdx = (Axx_xp1 - Axx_xm1) *0.5_df;

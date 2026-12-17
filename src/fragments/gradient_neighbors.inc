@@ -18,11 +18,11 @@ const auto gradientYm = [&](int moment, int component) {
 const auto gradientYp = [&](int moment, int component) {
     return (ty == BLOCK_NY - 1 || y == NY - 1) ? gradientHalo.Y_0[g_idxGradientHaloY(tx, tz, component, bx, byp1, bz)] : fMom[idxMom(tx, ty + 1, tz, moment, bx, by, bz)];
 };
-const auto gradientZm = [&](int moment, int component, const gpuDirection& macroHalo) {
-    if (z_local == 0) return macroHalo.auxZ_1[gradientPlaneIdx];
+const auto gradientZm = [&](int moment, int component, const dfloat* macroHalo) {
+    if (z_local == 0) return macroHalo[gradientPlaneIdx];
     return (tz == 0) ? gradientHalo.Z_1[g_idxGradientHaloZ(tx, ty, component, bx, by, bzm1)] : fMom[idxMom(tx, ty, tz - 1, moment, bx, by, bz)];
 };
-const auto gradientZp = [&](int moment, int component, const gpuDirection& macroHalo) {
-    if (z_local + 1 >= localNZ) return macroHalo.auxZ_0[gradientPlaneIdx];
+const auto gradientZp = [&](int moment, int component, const dfloat* macroHalo) {
+    if (z_local + 1 >= localNZ) return macroHalo[gradientPlaneIdx];
     return (tz == BLOCK_NZ - 1) ? gradientHalo.Z_0[g_idxGradientHaloZ(tx, ty, component, bx, by, bzp1)] : fMom[idxMom(tx, ty, tz + 1, moment, bx, by, bz)];
 };
