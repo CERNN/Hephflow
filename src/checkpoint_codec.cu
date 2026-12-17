@@ -384,19 +384,11 @@ __global__ void gpuEncodeCanonicalCheckpointPopulations(
     #if defined(STREAMING_AA_ESOTERIC_TWIST)
         {
             const ghostFacePtrs ghostInterface = checkpointFacePtrs(allInterfaces.pop, allInterfaces.popAux);
-            const int twistBxAtEast = (tx == BLOCK_NX - 1 || x == NX - 1) ? bxp1 : bx;
-            const int twistByAtNorth = (ty == BLOCK_NY - 1 || y == NY - 1) ? byp1 : by;
-            const int twistBzAtFront = (tz == BLOCK_NZ - 1 || static_cast<size_t>(zLocal + 1) >= localNZ) ? bzp1 : bz;
             #include "fragments/popSave_esoteric_twist.inc"
         }
     #elif defined(STREAMING_AA_ESOTERIC_PUSH)
         {
             const ghostFacePtrs ghostInterface = checkpointFacePtrs(allInterfaces.pop, allInterfaces.popAux);
-            const int pushBxAtWest = tx == 0 ? bxm1 : bx;
-            const int pushByAtSouth = ty == 0 ? bym1 : by;
-            const int pushByAtNorth = (ty == BLOCK_NY - 1 || y == NY - 1) ? byp1 : by;
-            const int pushBzAtBack = tz == 0 ? bzm1 : bz;
-            const int pushBzAtFront = (tz == BLOCK_NZ - 1 || static_cast<size_t>(zLocal + 1) >= localNZ) ? bzp1 : bz;
             #include "fragments/popSave_esoteric_push.inc"
         }
     #elif defined(STREAMING_AA_ESOTERIC_PULL)

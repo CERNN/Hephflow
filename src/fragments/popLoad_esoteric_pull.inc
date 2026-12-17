@@ -9,6 +9,9 @@ const dfloat* etYNeg = stepParity ? ghostInterface.Y_1 : ghostInterface.Y_0;
 const dfloat* etZPos = stepParity ? ghostInterface.Z_0 : ghostInterface.Z_1;
 const dfloat* etZNeg = stepParity ? ghostInterface.Z_1 : ghostInterface.Z_0;
 
+// Same names as popLoad_standard.inc: the transported-field saves use them too.
+const int top = params.numBlocksZ - 1;
+const int bxAtWest  = (tx == 0)              ? bxm1 : bx;
 const int bxAtEast  = (tx == (BLOCK_NX - 1) || x == NX - 1) ? bxp1 : bx;
 const int byAtSouth = (ty == 0)              ? bym1 : by;
 const int byAtNorth = (ty == (BLOCK_NY - 1) || y == NY - 1) ? byp1 : by;
