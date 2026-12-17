@@ -396,15 +396,16 @@ class TestRunner:
             return False, results
 
         print("[2/2] Running...", flush=True)
-        output, files, error = self._run_in_empty_folder(executable, '*_totalMassAndMomentum.txt')
-        if not error and not re.search(rf"Velocity set: {config['velocity_set']}\b", output):
+        _, files, error = self._run_in_empty_folder(executable)
+        totals = [text for name, text in files.items() if name.endswith('_totalMassAndMomentum.txt')]
+        if not error and not any(f"Velocity set: {config['velocity_set']}" in text for text in files.values()):
             error = f"the executable does not use {config['velocity_set']}"
-        if not error and len(files) != 1:
-            error = f"expected one file with the totals, found {len(files)}"
+        if not error and len(totals) != 1:
+            error = f"expected one file with the totals, found {len(totals)}"
         if error:
             results['errors'].append(error)
             return False, results
-        rows = [[float(value) for value in line.split(',')[1:]] for line in files[0].splitlines() if line.startswith('step,')]
+        rows = [[float(value) for value in line.split(',')[1:]] for line in totals[0].splitlines() if line.startswith('step,')]
         if len(rows) < 2:
             results['errors'].append(f"Expected at least 2 reports, found {len(rows)}")
             return False, results
@@ -437,11 +438,11 @@ class TestRunner:
         return results['passed'], results
 
     @staticmethod
-    def _run_in_empty_folder(executable: Path, output_pattern: str = None) -> Tuple[str, list, str]:
+    def _run_in_empty_folder(executable: Path) -> Tuple[str, Dict[str, str], str]:
         """
         Run a copy of the executable in a temporary folder
-        Returns: (console output, content of each file that matches
-        output_pattern, error). The error is None on success.
+        Returns: (console output, content of each text file by name, error).
+        The error is None on success.
         """
         # Output goes next to the executable, so every run gets its own copy
         # in an empty folder and cannot reuse a checkpoint.
@@ -450,13 +451,13 @@ class TestRunner:
             try:
                 result = subprocess.run([str(run_executable)], cwd=folder, capture_output=True, timeout=600)
             except subprocess.TimeoutExpired:
-                return '', [], "timed out"
+                return '', {}, "timed out"
             output = result.stdout.decode('utf-8', errors='ignore')
             if 'launch failed' in output or 'launch failed' in result.stderr.decode('utf-8', errors='ignore'):
-                return output, [], "a CUDA kernel failed to launch"
+                return output, {}, "a CUDA kernel failed to launch"
             if result.returncode != 0:
-                return output, [], f"failed with exit code {result.returncode}"
-            files = [path.read_text() for path in Path(folder).rglob(output_pattern)] if output_pattern else []
+                return output, {}, f"failed with exit code {result.returncode}"
+            files = {path.name: path.read_text(errors='ignore') for path in Path(folder).rglob('*.txt')}
             return output, files, None
 
     def _find_executable(self, config: Dict) -> Path:
