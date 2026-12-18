@@ -90,7 +90,17 @@ void updateCurvedBoundaryConformation(CurvedBoundary* curvedBoundaryArray, dfloa
         const dfloat secondWeight = -(delta - deltaR) * (delta - 3.0_df * deltaR) / (deltaR * deltaR);
         const dfloat thirdWeight = (delta - deltaR) * (delta - 2.0_df * deltaR) * inverseTwoDeltaRSquared;
     #endif // CURVED_CONF_COUPLED_MOMENT_BC
-    const int z = (int)floor(curvedBoundary->pf1.z);
+    const dfloat3 firstFluidPoint = curvedBoundary->pf1;
+    const dfloat3 secondFluidPoint = curvedBoundary->pf2;
+    // All fluid points lie on one wall-normal line, so a coordinate that is
+    // equal at the first two points is equal at the third one as well.
+    constexpr dfloat EPSILON = 1e-6_df;
+    const bool hasConstantX = fabs(firstFluidPoint.x - secondFluidPoint.x) < EPSILON;
+    const bool hasConstantY = fabs(firstFluidPoint.y - secondFluidPoint.y) < EPSILON;
+    const bool hasConstantZ = fabs(firstFluidPoint.z - secondFluidPoint.z) < EPSILON;
+    const int constantX = (int)floor(firstFluidPoint.x);
+    const int constantY = (int)floor(firstFluidPoint.y);
+    const int constantZ = (int)floor(firstFluidPoint.z);
     const int scalarMoments[6] = {
         A_XX_C_INDEX, A_XY_C_INDEX, A_XZ_C_INDEX,
         A_YY_C_INDEX, A_YZ_C_INDEX, A_ZZ_C_INDEX
@@ -105,34 +115,29 @@ void updateCurvedBoundaryConformation(CurvedBoundary* curvedBoundaryArray, dfloa
             A_ZZ_CX_INDEX, A_ZZ_CY_INDEX, A_ZZ_CZ_INDEX
         };
 
-        curvedBoundary->conformationInteriorVelocityT30[0] = mom_bilinear_interp_xy(curvedBoundary->pf1.x, curvedBoundary->pf1.y, z, M_UX_INDEX, moments);
-        curvedBoundary->conformationInteriorVelocityT30[1] = mom_bilinear_interp_xy(curvedBoundary->pf1.x, curvedBoundary->pf1.y, z, M_UY_INDEX, moments);
-        curvedBoundary->conformationInteriorVelocityT30[2] = mom_bilinear_interp_xy(curvedBoundary->pf1.x, curvedBoundary->pf1.y, z, M_UZ_INDEX, moments);
+        curvedBoundary->conformationInteriorVelocityT30[0] = interpolateCurvedBoundaryMoment(firstFluidPoint, M_UX_INDEX, moments, hasConstantX, hasConstantY, hasConstantZ, constantX, constantY, constantZ);
+        curvedBoundary->conformationInteriorVelocityT30[1] = interpolateCurvedBoundaryMoment(firstFluidPoint, M_UY_INDEX, moments, hasConstantX, hasConstantY, hasConstantZ, constantX, constantY, constantZ);
+        curvedBoundary->conformationInteriorVelocityT30[2] = interpolateCurvedBoundaryMoment(firstFluidPoint, M_UZ_INDEX, moments, hasConstantX, hasConstantY, hasConstantZ, constantX, constantY, constantZ);
     #endif // CURVED_CONF_COUPLED_MOMENT_BC
 
     #pragma unroll
     for (int component = 0; component < 6; ++component) {
         const int moment = scalarMoments[component];
-        const dfloat firstValue = mom_bilinear_interp_xy(curvedBoundary->pf1.x, curvedBoundary->pf1.y, z, moment, moments);
+        const dfloat firstValue = interpolateCurvedBoundaryMoment(firstFluidPoint, moment, moments, hasConstantX, hasConstantY, hasConstantZ, constantX, constantY, constantZ);
         #ifdef CURVED_CONF_COUPLED_MOMENT_BC
             // The nearest-interior interpolation is convex and avoids the
             // negative-weight overshoot of quadratic extrapolation.
             curvedBoundary->conformation[component] = firstValue;
         #else
-            const dfloat secondValue = mom_bilinear_interp_xy(curvedBoundary->pf2.x, curvedBoundary->pf2.y, z, moment, moments);
-            const dfloat thirdValue = mom_bilinear_interp_xy(curvedBoundary->pf3.x, curvedBoundary->pf3.y, z, moment, moments);
+            const dfloat secondValue = interpolateCurvedBoundaryMoment(secondFluidPoint, moment, moments, hasConstantX, hasConstantY, hasConstantZ, constantX, constantY, constantZ);
+            const dfloat thirdValue = interpolateCurvedBoundaryMoment(curvedBoundary->pf3, moment, moments, hasConstantX, hasConstantY, hasConstantZ, constantX, constantY, constantZ);
             curvedBoundary->conformation[component] = firstWeight * firstValue + secondWeight * secondValue + thirdWeight * thirdValue;
         #endif // CURVED_CONF_COUPLED_MOMENT_BC
 
         #ifdef CURVED_CONF_COUPLED_MOMENT_BC
             #pragma unroll
             for (int direction = 0; direction < 3; ++direction) {
-                curvedBoundary->conformationFluxT30[3 * component + direction] = mom_bilinear_interp_xy(
-                    curvedBoundary->pf1.x,
-                    curvedBoundary->pf1.y,
-                    z,
-                    fluxMoments[3 * component + direction],
-                    moments);
+                curvedBoundary->conformationFluxT30[3 * component + direction] = interpolateCurvedBoundaryMoment(firstFluidPoint, fluxMoments[3 * component + direction], moments, hasConstantX, hasConstantY, hasConstantZ, constantX, constantY, constantZ);
             }
         #endif // CURVED_CONF_COUPLED_MOMENT_BC
     }
