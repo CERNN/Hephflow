@@ -9,6 +9,9 @@ const dfloat* etYNeg = stepParity ? ghostInterface.Y_1 : ghostInterface.Y_0;
 const dfloat* etZPos = stepParity ? ghostInterface.Z_0 : ghostInterface.Z_1;
 const dfloat* etZNeg = stepParity ? ghostInterface.Z_1 : ghostInterface.Z_0;
 
+// Same names as popLoad_standard.inc: the transported-field saves use them too.
+const int top = params.numBlocksZ - 1;
+const int bxAtWest  = (tx == 0)              ? bxm1 : bx;
 const int bxAtEast  = (tx == (BLOCK_NX - 1) || x == NX - 1) ? bxp1 : bx;
 const int byAtSouth = (ty == 0)              ? bym1 : by;
 const int byAtNorth = (ty == (BLOCK_NY - 1) || y == NY - 1) ? byp1 : by;
@@ -46,26 +49,19 @@ if (ty == (BLOCK_NY - 1) || y == NY - 1) {
     pop[18] = etYNeg[idxPopY(tx,   tzm1, 4, bx,       byp1, bzAtBack)];
 }
 
+// Read the slots that popSave_esoteric_pull.inc overwrites. Both wrap in Z inside
+// this GPU, so these schemes support one GPU only (see var.h).
 if (tz == 0) {
-    const dfloat* zSource = (bz == 0)
-        ? (stepParity ? ghostInterface.auxZ_1 : ghostInterfaceCopy.auxZ_1)
-        : etZPos;
-    const int sourceBz = (bz == 0) ? 0 : bzm1;
-    pop[ 5] = zSource[idxPopZ(tx,   ty,   0, bx,       by,        sourceBz)];
-    pop[ 9] = zSource[idxPopZ(tx,   ty,   1, bx,       by,        sourceBz)];
-    pop[11] = zSource[idxPopZ(tx,   ty,   2, bx,       by,        sourceBz)];
-    pop[16] = zSource[idxPopZ(txp1, ty,   3, bxAtEast, by,        sourceBz)];
-    pop[18] = zSource[idxPopZ(tx,   typ1, 4, bx,       byAtNorth, sourceBz)];
+    pop[ 5] = etZPos[idxPopZ(tx,   ty,   0, bx,       by,        bz)];
+    pop[ 9] = etZPos[idxPopZ(tx,   ty,   1, bx,       by,        bz)];
+    pop[11] = etZPos[idxPopZ(tx,   ty,   2, bx,       by,        bz)];
+    pop[16] = etZPos[idxPopZ(txp1, ty,   3, bxAtEast, by,        bzm1)];
+    pop[18] = etZPos[idxPopZ(tx,   typ1, 4, bx,       byAtNorth, bzm1)];
 }
 if (tz == (BLOCK_NZ - 1) || z_local + 1 >= localNZ) {
-    const bool slabTop = (bz + 1 == params.numBlocksZ);
-    const dfloat* zSource = slabTop
-        ? (stepParity ? ghostInterface.auxZ_0 : ghostInterfaceCopy.auxZ_0)
-        : etZNeg;
-    const int sourceBz = slabTop ? 0 : bzp1;
-    pop[ 6] = zSource[idxPopZ(tx,   ty,   0, bx,       by,        sourceBz)];
-    pop[10] = zSource[idxPopZ(txp1, ty,   1, bxAtEast, by,        sourceBz)];
-    pop[12] = zSource[idxPopZ(tx,   typ1, 2, bx,       byAtNorth, sourceBz)];
-    pop[15] = zSource[idxPopZ(tx,   ty,   3, bx,       by,        sourceBz)];
-    pop[17] = zSource[idxPopZ(tx,   ty,   4, bx,       by,        sourceBz)];
+    pop[ 6] = etZNeg[idxPopZ(tx,   ty,   0, bx,       by,        bzp1)];
+    pop[10] = etZNeg[idxPopZ(txp1, ty,   1, bxAtEast, by,        bzp1)];
+    pop[12] = etZNeg[idxPopZ(tx,   typ1, 2, bx,       byAtNorth, bzp1)];
+    pop[15] = etZNeg[idxPopZ(tx,   ty,   3, bx,       by,        bz)];
+    pop[17] = etZNeg[idxPopZ(tx,   ty,   4, bx,       by,        bz)];
 }

@@ -41,13 +41,13 @@ if (INTERFACE_BC_BACK) {
     etZPosStore[idxPopZ(tx,   ty,   0, bx,       by,        bz)] = pop[ 6];
     etZPosStore[idxPopZ(tx,   ty,   1, bx,       by,        bz)] = pop[10];
     etZPosStore[idxPopZ(tx,   ty,   2, bx,       by,        bz)] = pop[12];
-    etZPosStore[idxPopZ(txp1, ty,   3, bxAtEast, by,        bzm1)] = pop[16];
-    etZPosStore[idxPopZ(tx,   typ1, 4, bx,       byAtNorth, bzm1)] = pop[18];
+    etZPosStore[idxPopZ(txp1, ty,   3, bxAtEast, by,        bzm1)] = pop[15];
+    etZPosStore[idxPopZ(tx,   typ1, 4, bx,       byAtNorth, bzm1)] = pop[17];
 }
 if (INTERFACE_BC_FRONT) {
     etZNegStore[idxPopZ(tx,   ty,   0, bx,       by,        bzp1)] = pop[ 5];
     etZNegStore[idxPopZ(txp1, ty,   1, bxAtEast, by,        bzp1)] = pop[ 9];
     etZNegStore[idxPopZ(tx,   typ1, 2, bx,       byAtNorth, bzp1)] = pop[11];
-    etZNegStore[idxPopZ(tx,   ty,   3, bx,       by,        bz)] = pop[15];
-    etZNegStore[idxPopZ(tx,   ty,   4, bx,       by,        bz)] = pop[17];
+    etZNegStore[idxPopZ(tx,   ty,   3, bx,       by,        bz)] = pop[16];
+    etZNegStore[idxPopZ(tx,   ty,   4, bx,       by,        bz)] = pop[18];
 }
