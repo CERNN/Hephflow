@@ -24,6 +24,7 @@
 #include "hostField.cuh"
 #include "saveField.cuh"
 #include "saveData.cuh"
+#include "treatData.cuh"
 #include "include/memory_estimate.h"
 
 #ifdef PARTICLE_MODEL

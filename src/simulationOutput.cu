@@ -237,6 +237,7 @@ void destroySimulation(SimulationContext& context) {
         context.particleField.waitForSaving(context.savingMacrParticle);
     #endif // PARTICLE_MODEL
 
+    freeReductionBuffers();
     context.hostField.freeHostField();
     // CUDA objects must be destroyed on the device that created them.
     for (int g = 0; g < N_GPUS; ++g) {

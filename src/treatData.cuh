@@ -31,6 +31,17 @@
 #include <iomanip>      // std::setprecision
 #include <filesystem>
 
+/** @brief Device buffers shared by the reports that sum a field over the domain. */
+struct ReductionBuffers {
+    dfloat* blockSums = nullptr;    ///< One partial sum per block
+    dfloat* scratch = nullptr;      ///< Second buffer of the reduction, same size
+    int device = 0;                 ///< Device that owns both buffers
+};
+
+/** @brief Releases the buffers kept between reports. Safe to call when none were used. */
+__host__
+void freeReductionBuffers();
+
 /**
  *  @brief Handles the functions which will do post processing opeations during simulation for faster execution
  *  @param h_fMom: Pointer to the host array containing the current macroscopic moments.

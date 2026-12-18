@@ -1,15 +1,29 @@
 #include "treatData.cuh"
 
 namespace {
-    dfloat reduceBlockSumsToHost(dfloat* blockSums, size_t count){
-        constexpr size_t REDUCTION_THREADS = 256;
-        if (count == 0) return 0.0_df;
+    ReductionBuffers reductionBuffers;
 
-        dfloat* scratch = nullptr;
-        checkCudaErrors(cudaMalloc((void**)&scratch, count * sizeof(dfloat)));
-        dfloat* input = blockSums;
-        dfloat* output = scratch;
-        size_t remaining = count;
+    // The snapshot worker runs one report at a time, so the reports can share
+    // the same buffers.
+    ReductionBuffers& getReductionBuffers(){
+        int device = 0;
+        checkCudaErrors(cudaGetDevice(&device));
+        if (reductionBuffers.blockSums != nullptr && reductionBuffers.device == device) return reductionBuffers;
+
+        freeReductionBuffers();
+        checkCudaErrors(cudaMalloc((void**)&reductionBuffers.blockSums, NUM_BLOCK * sizeof(dfloat)));
+        checkCudaErrors(cudaMalloc((void**)&reductionBuffers.scratch, NUM_BLOCK * sizeof(dfloat)));
+        reductionBuffers.device = device;
+        return reductionBuffers;
+    }
+
+    // Adds the NUM_BLOCK values in blockSums. Overwrites both buffers.
+    dfloat reduceBlockSumsToHost(const ReductionBuffers& buffers){
+        constexpr size_t REDUCTION_THREADS = 256;
+
+        dfloat* input = buffers.blockSums;
+        dfloat* output = buffers.scratch;
+        size_t remaining = NUM_BLOCK;
 
         while (remaining > 1) {
             const size_t outputCount = (remaining + REDUCTION_THREADS - 1) / REDUCTION_THREADS;
@@ -22,10 +36,21 @@ namespace {
 
         dfloat result = 0.0_df;
         checkCudaErrors(cudaMemcpy(&result, input, sizeof(dfloat), cudaMemcpyDeviceToHost));
-        checkCudaErrors(cudaFree(scratch));
 
         return result;
     }
+}
+
+__host__
+void freeReductionBuffers(){
+    if (reductionBuffers.blockSums == nullptr) return;
+    int currentDevice = 0;
+    checkCudaErrors(cudaGetDevice(&currentDevice));
+    checkCudaErrors(cudaSetDevice(reductionBuffers.device));
+    checkCudaErrors(cudaFree(reductionBuffers.blockSums));
+    checkCudaErrors(cudaFree(reductionBuffers.scratch));
+    checkCudaErrors(cudaSetDevice(currentDevice));
+    reductionBuffers = ReductionBuffers{};
 }
 
 __host__
@@ -87,11 +112,10 @@ void treatData(const TreatDataParams* params)
 __host__
 void mean_moment(dfloat *fMom, dfloat *meanMom, int m_index, size_t step, int target){
 
-    dfloat* sum;
-    cudaMalloc((void**)&sum, NUM_BLOCK * sizeof(dfloat));
+    const ReductionBuffers& buffers = getReductionBuffers();
 
-    sumReductionThread << <dim3(NUM_BLOCK_X, NUM_BLOCK_Y, NUM_BLOCK_Z), dim3(BLOCK_NX, BLOCK_NY, BLOCK_NZ) >> > (fMom, sum,m_index);
-    dfloat temp = reduceBlockSumsToHost(sum, NUM_BLOCK);
+    sumReductionThread << <dim3(NUM_BLOCK_X, NUM_BLOCK_Y, NUM_BLOCK_Z), dim3(BLOCK_NX, BLOCK_NY, BLOCK_NZ) >> > (fMom, buffers.blockSums, m_index);
+    dfloat temp = reduceBlockSumsToHost(buffers);
 
     if (m_index == M_RHO_INDEX){
         temp = temp / static_cast<dfloat>(static_cast<size_t>(NX) * NY * NZ);
@@ -105,8 +129,6 @@ void mean_moment(dfloat *fMom, dfloat *meanMom, int m_index, size_t step, int ta
     else{
         checkCudaErrors(cudaMemcpy(meanMom, &temp, sizeof(dfloat), cudaMemcpyHostToHost)); 
     }
-
-    cudaFree(sum);
 }
 
 __host__ 
@@ -234,11 +256,10 @@ void turbulentKineticEnergy(
     size_t step
 ){
 
-    dfloat* sumTKE;
-    cudaMalloc((void**)&sumTKE, NUM_BLOCK * sizeof(dfloat));
+    const ReductionBuffers& buffers = getReductionBuffers();
 
-    sumReductionThread_TKE << <dim3(NUM_BLOCK_X, NUM_BLOCK_Y, NUM_BLOCK_Z), dim3(BLOCK_NX, BLOCK_NY, BLOCK_NZ) >> > (fMom, sumTKE, m_fMom);
-    dfloat temp = reduceBlockSumsToHost(sumTKE, NUM_BLOCK);
+    sumReductionThread_TKE << <dim3(NUM_BLOCK_X, NUM_BLOCK_Y, NUM_BLOCK_Z), dim3(BLOCK_NX, BLOCK_NY, BLOCK_NZ) >> > (fMom, buffers.blockSums, m_fMom);
+    dfloat temp = reduceBlockSumsToHost(buffers);
     temp /= U_MAX * U_MAX * static_cast<dfloat>(static_cast<size_t>(NX) * NY * NZ);
 
     std::ostringstream strDataInfo("");
@@ -248,8 +269,6 @@ void turbulentKineticEnergy(
     strDataInfo <<"step,"<< step<< "," << temp;// << "," << mean_counter;
 
     saveTreatData("_turbulentKineticEnergy",strDataInfo.str(),step);
-    cudaFree(sumTKE);
-
 }
 
 
@@ -454,22 +473,15 @@ void totalBcDrag(
     dfloat* d_BC_Fz, 
     size_t step
 ){
-    dfloat* sum_BC_Fx;
-    dfloat* sum_BC_Fy;
-    dfloat* sum_BC_Fz;
+    const ReductionBuffers& buffers = getReductionBuffers();
+    const auto sumOverDomain = [&](dfloat* field) {
+        sumReductionScalar << <dim3(NUM_BLOCK_X, NUM_BLOCK_Y, NUM_BLOCK_Z), dim3(BLOCK_NX, BLOCK_NY, BLOCK_NZ) >> > (field, buffers.blockSums);
+        return reduceBlockSumsToHost(buffers);
+    };
 
-    cudaMalloc((void**)&sum_BC_Fx, NUM_BLOCK * sizeof(dfloat));
-    cudaMalloc((void**)&sum_BC_Fy, NUM_BLOCK * sizeof(dfloat));
-    cudaMalloc((void**)&sum_BC_Fz, NUM_BLOCK * sizeof(dfloat));
-
-    sumReductionScalar << <dim3(NUM_BLOCK_X, NUM_BLOCK_Y, NUM_BLOCK_Z), dim3(BLOCK_NX, BLOCK_NY, BLOCK_NZ) >> > (d_BC_Fx, sum_BC_Fx);
-    sumReductionScalar << <dim3(NUM_BLOCK_X, NUM_BLOCK_Y, NUM_BLOCK_Z), dim3(BLOCK_NX, BLOCK_NY, BLOCK_NZ) >> > (d_BC_Fy, sum_BC_Fy);
-    sumReductionScalar << <dim3(NUM_BLOCK_X, NUM_BLOCK_Y, NUM_BLOCK_Z), dim3(BLOCK_NX, BLOCK_NY, BLOCK_NZ) >> > (d_BC_Fz, sum_BC_Fz);
-
-    const dfloat temp_x = reduceBlockSumsToHost(sum_BC_Fx, NUM_BLOCK);
-    const dfloat temp_y = reduceBlockSumsToHost(sum_BC_Fy, NUM_BLOCK);
-    const dfloat temp_z = reduceBlockSumsToHost(sum_BC_Fz, NUM_BLOCK);
-
+    const dfloat temp_x = sumOverDomain(d_BC_Fx);
+    const dfloat temp_y = sumOverDomain(d_BC_Fy);
+    const dfloat temp_z = sumOverDomain(d_BC_Fz);
 
     std::ostringstream strDataInfo("");
     strDataInfo << std::scientific;
@@ -478,12 +490,6 @@ void totalBcDrag(
     strDataInfo <<"step,"<< step<< "," << temp_x<< "," << temp_y<< "," << temp_z;// << "," << mean_counter;
 
     saveTreatData("_totalBcDrag",strDataInfo.str(),step);
-
-    cudaFree(sum_BC_Fx);
-    cudaFree(sum_BC_Fy);
-    cudaFree(sum_BC_Fz);
-
-
 };
 
 __host__
