@@ -100,6 +100,17 @@ __device__ const dfloat RHO_BC[4] = {RHO_0, RHO_0, RHO_0, RHO_0};
     constexpr dfloat inv_lambda = 1.0/LAMBDA;
     constexpr dfloat fenep_re = 10.0;
 
+    static inline fluidPhaseProps makeCasePhaseProps(){
+        fluidPhaseProps pp{};
+        pp.nnf.type = FLUID_NEWTONIAN;
+        pp.nnf.hasLambda = false;
+        pp.ve.type = VE_OLDROYD_B;
+        pp.ve.eta_p = nu_p;
+        pp.ve.lambda = LAMBDA;
+        return pp;
+    }
+    #define CASE_PHASE_PROPS makeCasePhaseProps()
+
     //ADVECTION-DIFFUSIONS CONSTANTS
     constexpr dfloat CONF_DIFFUSIVITY_RATIO = 100; //OR Pr in malaspinas
     constexpr dfloat CONF_DIFFUSIVITY = VISC/CONF_DIFFUSIVITY_RATIO; // a0lpha
