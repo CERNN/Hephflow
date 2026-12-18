@@ -32,8 +32,19 @@
 
 constexpr bool console_flush = false;
 
-constexpr unsigned int N_GPUS = 1;
+#ifndef HEPHFLOW_N_GPUS
+#define HEPHFLOW_N_GPUS 1
+#endif // HEPHFLOW_N_GPUS
+constexpr unsigned int N_GPUS = HEPHFLOW_N_GPUS;
+#if defined(HEPHFLOW_VIRTUAL_MULTIGPU)
+constexpr unsigned int GPUS_TO_USE[N_GPUS] = {};    // Every partition runs on GPU 0
+#elif HEPHFLOW_N_GPUS == 1
 constexpr unsigned int GPUS_TO_USE[N_GPUS] = {0};
+#elif HEPHFLOW_N_GPUS == 2
+constexpr unsigned int GPUS_TO_USE[N_GPUS] = {0, 1};
+#else
+#error "Add the device list for this HEPHFLOW_N_GPUS"
+#endif // defined(HEPHFLOW_VIRTUAL_MULTIGPU)
 
 
 /* ============================ PROBLEM SETUP ============================= */
