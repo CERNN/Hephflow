@@ -42,34 +42,3 @@ void reduceDensityPartial(
     checkCudaErrors(cudaMemcpyAsync( hostSum, inputSums, sizeof(dfloat), cudaMemcpyDeviceToHost, stream));
     checkCudaErrors(cudaMemcpyAsync( hostCount, inputCounts, sizeof(unsigned long long), cudaMemcpyDeviceToHost, stream));
 }
-
-
-__host__
-void meanFlowComputation(
-    const dfloat* h_fMom,
-    dfloat* fMom_mean,
-    size_t sampleCount
-){
-    if (sampleCount == 0) return;
-
-    #ifdef THERMAL_MODEL
-        constexpr int AVERAGED_MOMENTS[] = {M_UX_INDEX, M_UY_INDEX, M_UZ_INDEX, M2_C_INDEX};
-    #else
-        constexpr int AVERAGED_MOMENTS[] = {M_UX_INDEX, M_UY_INDEX, M_UZ_INDEX};
-    #endif // THERMAL_MODEL
-
-    const dfloat sampleWeight = 1.0_df / static_cast<dfloat>(sampleCount);
-
-    // Each moment is contiguous inside a block, so the update needs one index
-    // per block and moment. Lanes padding a partial block are never read back.
-    for (size_t block = 0; block < NUM_BLOCK; ++block) {
-        for (const int moment : AVERAGED_MOMENTS) {
-            const size_t base = BLOCK_LBM_SIZE * (moment + NUMBER_MOMENTS * block);
-            const dfloat* current = h_fMom + base;
-            dfloat* mean = fMom_mean + base;
-            for (size_t lane = 0; lane < BLOCK_LBM_SIZE; ++lane) {
-                mean[lane] += (current[lane] - mean[lane]) * sampleWeight;
-            }
-        }
-    }
-}

@@ -44,19 +44,5 @@ void reduceDensityPartial(
     unsigned long long* hostCount,
     cudaStream_t stream = 0);
 
-/**
- *  @brief Add one snapshot to the running mean of velocity (and temperature if applicable).
- *  @param h_fMom: Global host snapshot of the moments in blocked layout.
- *  @param fMom_mean: Global host running mean, updated in place, in the same layout and scaling.
- *  @param sampleCount: Number of samples in the mean including this one. Passing 1 overwrites
- *                      the mean; pass 2 for the first snapshot averaged with the initial field.
-*/
-__host__
-void meanFlowComputation(
-    const dfloat* h_fMom,
-    dfloat* fMom_mean,
-    size_t sampleCount
-);
-
 
 #endif // !__AUX_FUNCTION_CUH
