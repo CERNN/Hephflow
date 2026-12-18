@@ -1736,7 +1736,7 @@ typedef struct deviceField{
 
     /** @brief Releases all allocations owned by GPU @p g. */
     void freeDeviceField(int g) {
-        interfaceFree(ghostInterface[g], ghostInterfaceCopy[g], macroInterfaceGPU[g], macroInterfaceGPUCopy[g]);
+        interfaceFree(ghostInterface[g]);
 
         #ifdef GRADIENT_FACE_HALO
             cudaFree(gradientHalo[g].X_0);

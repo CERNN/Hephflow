@@ -466,6 +466,8 @@ typedef struct macroInterfaceGPUData {
 } macroInterfaceGPUData;
 
 typedef struct ghostInterfaceData  {
+    void* storage;      ///< Allocation that holds every device interface buffer of this partition
+
     ghostData pop;
     ghostData popAux;
     ghostData h_pop;

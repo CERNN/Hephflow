@@ -6,13 +6,19 @@
 #define GHOST_INTERFACE_CUH
 
 #include <cuda_runtime.h>
+#include <vector>
 
 #include "globalStructs.h"
 #include "include/domain_decomposition.h"
 
+/** @brief One interface buffer waiting for its place in the shared allocation. */
+struct InterfaceBufferRequest {
+    dfloat** buffer;    ///< Pointer that receives the address
+    size_t bytes;       ///< Required size
+};
+
 /** @brief Frees device and pinned-host storage owned by a ghost interface. */
-void interfaceFree(ghostInterfaceData& ghostInterface, ghostInterfaceData& ghostInterfaceCopy,
-    macroInterfaceGPUData& macroInterfaceGPU, macroInterfaceGPUData& macroInterfaceGPUCopy);
+void interfaceFree(ghostInterfaceData& ghostInterface);
 
 /** @brief Copies all populated faces between two ghost-data collections. */
 void interfaceCudaMemcpy(GhostInterfaceData& ghostInterface, ghostData& dst,
@@ -22,7 +28,10 @@ void interfaceCudaMemcpy(GhostInterfaceData& ghostInterface, ghostData& dst,
 void swapGhostInterfaces(GhostInterfaceData& ghostInterface,
     GhostInterfaceData& ghostInterfaceCopy);
 
-/** @brief Allocates and zero-initializes all interfaces required by one partition. */
+/**
+ * @brief Allocates and zero-initializes all interfaces required by one partition.
+ * @details Every device buffer of the four structs points into ghostInterface.storage.
+ */
 void interfaceMalloc(ghostInterfaceData& ghostInterface,
     ghostInterfaceData& ghostInterfaceCopy,
     macroInterfaceGPUData& macroInterfaceGPU,

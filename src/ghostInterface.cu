@@ -39,293 +39,10 @@ static void interfaceSwap(dfloat* &pt1, dfloat* &pt2) {
  *  @param ghostInterface: reference to the ghost interface data structure
  */
 __host__
-void interfaceFree(ghostInterfaceData &ghostInterface, ghostInterfaceData &ghostInterfaceCopy, macroInterfaceGPUData &macroInterfaceGPU, macroInterfaceGPUData &macroInterfaceGPUCopy)
+void interfaceFree(ghostInterfaceData &ghostInterface)
 {
-    cudaFree(ghostInterface.pop.X_0);
-    cudaFree(ghostInterface.pop.X_1);
-    cudaFree(ghostInterface.pop.Y_0);
-    cudaFree(ghostInterface.pop.Y_1);
-    cudaFree(ghostInterface.pop.Z_0);
-    cudaFree(ghostInterface.pop.Z_1);
-    cudaFree(ghostInterface.popAux.Z_0);
-    cudaFree(ghostInterface.popAux.Z_1);
-
-    cudaFree(ghostInterfaceCopy.popAux.Z_0);
-    cudaFree(ghostInterfaceCopy.popAux.Z_1);
-
-    #ifdef STREAMING_AB
-        cudaFree(ghostInterfaceCopy.pop.X_0);
-        cudaFree(ghostInterfaceCopy.pop.X_1);
-        cudaFree(ghostInterfaceCopy.pop.Y_0);
-        cudaFree(ghostInterfaceCopy.pop.Y_1);
-        cudaFree(ghostInterfaceCopy.pop.Z_0);
-        cudaFree(ghostInterfaceCopy.pop.Z_1);
-    #endif // STREAMING_AB
-
-    cudaFree(macroInterfaceGPU.rho.Z_0);
-    cudaFree(macroInterfaceGPU.rho.auxZ_0);
-    cudaFree(macroInterfaceGPU.rho.Z_1);
-    cudaFree(macroInterfaceGPU.rho.auxZ_1);
-
-    cudaFree(macroInterfaceGPUCopy.rho.auxZ_0);
-    cudaFree(macroInterfaceGPUCopy.rho.auxZ_1);
-
-    cudaFree(macroInterfaceGPU.ux.Z_0);
-    cudaFree(macroInterfaceGPU.ux.auxZ_0);
-    cudaFree(macroInterfaceGPU.ux.Z_1);
-    cudaFree(macroInterfaceGPU.ux.auxZ_1);
-
-    cudaFree(macroInterfaceGPUCopy.ux.auxZ_0);
-    cudaFree(macroInterfaceGPUCopy.ux.auxZ_1);
-
-    cudaFree(macroInterfaceGPU.uy.Z_0);
-    cudaFree(macroInterfaceGPU.uy.auxZ_0);
-    cudaFree(macroInterfaceGPU.uy.Z_1);
-    cudaFree(macroInterfaceGPU.uy.auxZ_1);
-
-    cudaFree(macroInterfaceGPUCopy.uy.auxZ_0);
-    cudaFree(macroInterfaceGPUCopy.uy.auxZ_1);
-
-    cudaFree(macroInterfaceGPU.uz.Z_0);
-    cudaFree(macroInterfaceGPU.uz.auxZ_0);
-    cudaFree(macroInterfaceGPU.uz.Z_1);
-    cudaFree(macroInterfaceGPU.uz.auxZ_1);
-
-    cudaFree(macroInterfaceGPUCopy.uz.auxZ_0);
-    cudaFree(macroInterfaceGPUCopy.uz.auxZ_1);
-
-    #ifdef SECOND_DIST
-        cudaFree(ghostInterface.g.X_0);
-        cudaFree(ghostInterface.g.X_1);
-        cudaFree(ghostInterface.g.Y_0);
-        cudaFree(ghostInterface.g.Y_1);
-        cudaFree(ghostInterface.g.Z_0);
-        cudaFree(ghostInterface.g.Z_1);
-        cudaFree(ghostInterface.gAux.Z_0);
-        cudaFree(ghostInterface.gAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.gAux.Z_0);
-        cudaFree(ghostInterfaceCopy.gAux.Z_1);
-        
-        cudaFree(macroInterfaceGPU.g.Z_0);
-        cudaFree(macroInterfaceGPU.g.auxZ_0);
-        cudaFree(macroInterfaceGPU.g.Z_1);
-        cudaFree(macroInterfaceGPU.g.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.g.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.g.auxZ_1);
-
-    #endif //SECOND_DIST
-    #ifdef PHI_DIST
-        cudaFree(ghostInterface.phi.X_0);
-        cudaFree(ghostInterface.phi.X_1);
-        cudaFree(ghostInterface.phi.Y_0);
-        cudaFree(ghostInterface.phi.Y_1);
-        cudaFree(ghostInterface.phi.Z_0);
-        cudaFree(ghostInterface.phi.Z_1);
-        cudaFree(ghostInterface.phiAux.Z_0);
-        cudaFree(ghostInterface.phiAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.phiAux.Z_0);
-        cudaFree(ghostInterfaceCopy.phiAux.Z_1);
-
-        cudaFree(macroInterfaceGPU.phi.Z_0);
-        cudaFree(macroInterfaceGPU.phi.auxZ_0);
-        cudaFree(macroInterfaceGPU.phi.Z_1);
-        cudaFree(macroInterfaceGPU.phi.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.phi.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.phi.auxZ_1);
-
-        cudaFree(macroInterfaceGPU.nx.Z_0);
-        cudaFree(macroInterfaceGPU.nx.auxZ_0);
-        cudaFree(macroInterfaceGPU.nx.Z_1);
-        cudaFree(macroInterfaceGPU.nx.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.nx.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.nx.auxZ_1);
-
-        cudaFree(macroInterfaceGPU.ny.Z_0);
-        cudaFree(macroInterfaceGPU.ny.auxZ_0);
-        cudaFree(macroInterfaceGPU.ny.Z_1);
-        cudaFree(macroInterfaceGPU.ny.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.ny.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.ny.auxZ_1);
-
-        cudaFree(macroInterfaceGPU.nz.Z_0);
-        cudaFree(macroInterfaceGPU.nz.auxZ_0);
-        cudaFree(macroInterfaceGPU.nz.Z_1);
-        cudaFree(macroInterfaceGPU.nz.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.nz.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.nz.auxZ_1);
-
-    #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-            cudaFree(macroInterfaceGPU.mu.Z_0);
-            cudaFree(macroInterfaceGPU.mu.auxZ_0);
-            cudaFree(macroInterfaceGPU.mu.Z_1);
-            cudaFree(macroInterfaceGPU.mu.auxZ_1);
-
-            cudaFree(macroInterfaceGPUCopy.mu.auxZ_0);
-            cudaFree(macroInterfaceGPUCopy.mu.auxZ_1);
-    #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-
-    #endif //PHI_DIST
-    #ifdef LAMBDA_DIST
-        cudaFree(ghostInterface.lambda.X_0);
-        cudaFree(ghostInterface.lambda.X_1);
-        cudaFree(ghostInterface.lambda.Y_0);
-        cudaFree(ghostInterface.lambda.Y_1);
-        cudaFree(ghostInterface.lambda.Z_0);
-        cudaFree(ghostInterface.lambda.Z_1);
-        cudaFree(ghostInterface.lambdaAux.Z_0);
-        cudaFree(ghostInterface.lambdaAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.lambdaAux.Z_0);
-        cudaFree(ghostInterfaceCopy.lambdaAux.Z_1);
-
-        cudaFree(macroInterfaceGPU.lambda.Z_0);
-        cudaFree(macroInterfaceGPU.lambda.auxZ_0);
-        cudaFree(macroInterfaceGPU.lambda.Z_1);
-        cudaFree(macroInterfaceGPU.lambda.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.lambda.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.lambda.auxZ_1);
-
-    #endif //LAMBDA_DIST
-    #ifdef A_XX_DIST
-        cudaFree(ghostInterface.Axx.X_0);
-        cudaFree(ghostInterface.Axx.X_1);
-        cudaFree(ghostInterface.Axx.Y_0);
-        cudaFree(ghostInterface.Axx.Y_1);
-        cudaFree(ghostInterface.Axx.Z_0);
-        cudaFree(ghostInterface.Axx.Z_1);
-        cudaFree(ghostInterface.AxxAux.Z_0);
-        cudaFree(ghostInterface.AxxAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.AxxAux.Z_0);
-        cudaFree(ghostInterfaceCopy.AxxAux.Z_1);
-
-        cudaFree(macroInterfaceGPU.Axx.Z_0);
-        cudaFree(macroInterfaceGPU.Axx.auxZ_0);
-        cudaFree(macroInterfaceGPU.Axx.Z_1);
-        cudaFree(macroInterfaceGPU.Axx.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.Axx.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.Axx.auxZ_1);
-
-    #endif //A_XX_DIST
-    #ifdef A_XY_DIST
-        cudaFree(ghostInterface.Axy.X_0);
-        cudaFree(ghostInterface.Axy.X_1);
-        cudaFree(ghostInterface.Axy.Y_0);
-        cudaFree(ghostInterface.Axy.Y_1);
-        cudaFree(ghostInterface.Axy.Z_0);
-        cudaFree(ghostInterface.Axy.Z_1);
-        cudaFree(ghostInterface.AxyAux.Z_0);
-        cudaFree(ghostInterface.AxyAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.AxyAux.Z_0);
-        cudaFree(ghostInterfaceCopy.AxyAux.Z_1);
-
-        cudaFree(macroInterfaceGPU.Axy.Z_0);
-        cudaFree(macroInterfaceGPU.Axy.auxZ_0);
-        cudaFree(macroInterfaceGPU.Axy.Z_1);
-        cudaFree(macroInterfaceGPU.Axy.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.Axy.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.Axy.auxZ_1);
-
-    #endif //A_XY_DIST
-    #ifdef A_XZ_DIST
-        cudaFree(ghostInterface.Axz.X_0);
-        cudaFree(ghostInterface.Axz.X_1);
-        cudaFree(ghostInterface.Axz.Y_0);
-        cudaFree(ghostInterface.Axz.Y_1);
-        cudaFree(ghostInterface.Axz.Z_0);
-        cudaFree(ghostInterface.Axz.Z_1);
-        cudaFree(ghostInterface.AxzAux.Z_0);
-        cudaFree(ghostInterface.AxzAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.AxzAux.Z_0);
-        cudaFree(ghostInterfaceCopy.AxzAux.Z_1);
-
-        cudaFree(macroInterfaceGPU.Axz.Z_0);
-        cudaFree(macroInterfaceGPU.Axz.auxZ_0);
-        cudaFree(macroInterfaceGPU.Axz.Z_1);
-        cudaFree(macroInterfaceGPU.Axz.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.Axz.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.Axz.auxZ_1);
-
-    #endif //A_XZ_DIST
-    #ifdef A_YY_DIST
-        cudaFree(ghostInterface.Ayy.X_0);
-        cudaFree(ghostInterface.Ayy.X_1);
-        cudaFree(ghostInterface.Ayy.Y_0);
-        cudaFree(ghostInterface.Ayy.Y_1);
-        cudaFree(ghostInterface.Ayy.Z_0);
-        cudaFree(ghostInterface.Ayy.Z_1);
-        cudaFree(ghostInterface.AyyAux.Z_0);
-        cudaFree(ghostInterface.AyyAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.AyyAux.Z_0);
-        cudaFree(ghostInterfaceCopy.AyyAux.Z_1);
-
-        cudaFree(macroInterfaceGPU.Ayy.Z_0);
-        cudaFree(macroInterfaceGPU.Ayy.auxZ_0);
-        cudaFree(macroInterfaceGPU.Ayy.Z_1);
-        cudaFree(macroInterfaceGPU.Ayy.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.Ayy.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.Ayy.auxZ_1);
-
-    #endif //A_YY_DIST
-    #ifdef A_YZ_DIST
-        cudaFree(ghostInterface.Ayz.X_0);
-        cudaFree(ghostInterface.Ayz.X_1);
-        cudaFree(ghostInterface.Ayz.Y_0);
-        cudaFree(ghostInterface.Ayz.Y_1);
-        cudaFree(ghostInterface.Ayz.Z_0);
-        cudaFree(ghostInterface.Ayz.Z_1);
-        cudaFree(ghostInterface.AyzAux.Z_0);
-        cudaFree(ghostInterface.AyzAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.AyzAux.Z_0);
-        cudaFree(ghostInterfaceCopy.AyzAux.Z_1);
-
-        cudaFree(macroInterfaceGPU.Ayz.Z_0);
-        cudaFree(macroInterfaceGPU.Ayz.auxZ_0);
-        cudaFree(macroInterfaceGPU.Ayz.Z_1);
-        cudaFree(macroInterfaceGPU.Ayz.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.Ayz.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.Ayz.auxZ_1);
-
-    #endif //A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        cudaFree(ghostInterface.Azz.X_0);
-        cudaFree(ghostInterface.Azz.X_1);
-        cudaFree(ghostInterface.Azz.Y_0);
-        cudaFree(ghostInterface.Azz.Y_1);
-        cudaFree(ghostInterface.Azz.Z_0);
-        cudaFree(ghostInterface.Azz.Z_1);
-        cudaFree(ghostInterface.AzzAux.Z_0);
-        cudaFree(ghostInterface.AzzAux.Z_1);
-
-        cudaFree(ghostInterfaceCopy.AzzAux.Z_0);
-        cudaFree(ghostInterfaceCopy.AzzAux.Z_1);
-
-        cudaFree(macroInterfaceGPU.Azz.Z_0);
-        cudaFree(macroInterfaceGPU.Azz.auxZ_0);
-        cudaFree(macroInterfaceGPU.Azz.Z_1);
-        cudaFree(macroInterfaceGPU.Azz.auxZ_1);
-
-        cudaFree(macroInterfaceGPUCopy.Azz.auxZ_0);
-        cudaFree(macroInterfaceGPUCopy.Azz.auxZ_1);
-
-    #endif //A_ZZ_DIST
+    checkCudaErrors(cudaFree(ghostInterface.storage));
+    ghostInterface.storage = nullptr;
 
     // Canonical global checkpoints do not use legacy per-partition host faces.
     if (false && (LOAD_CHECKPOINT || CHECKPOINT_SAVE)){
@@ -472,35 +189,15 @@ void swapGhostInterfaces(GhostInterfaceData& ghostInterface, GhostInterfaceData&
     #endif // STREAMING_AB
 }
 
-/**
- *  @brief Allocates one zero-initialized interface buffer and records its size.
- *  @param pointer: receives the device allocation
- *  @param bytes: allocation size
- *  @param memAllocated: running total, increased only when the allocation succeeds
- */
-static cudaError_t allocateZeroedInterfaceBuffer(void** pointer, size_t bytes, size_t& memAllocated)
-{
-    cudaError_t error = cudaMalloc(pointer, bytes);
-    if (error != cudaSuccess) return error;
-    error = cudaMemset(*pointer, 0, bytes);
-    if (error != cudaSuccess) {
-        cudaFree(*pointer);
-        *pointer = nullptr;
-        return error;
-    }
-    memAllocated += bytes;
-    return cudaSuccess;
-}
-
 __host__
 void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &ghostInterfaceCopy,
                      macroInterfaceGPUData &macroInterfaceGPU, macroInterfaceGPUData &macroInterfaceGPUCopy,
                      const GpuDomainLayout& layout)
 {
-// Every device buffer below is tallied by the allocator itself, so the
-// reported total cannot drift from the actual allocations.
-#define cudaMalloc(pointer, bytes) allocateZeroedInterfaceBuffer(pointer, bytes, memAllocated)
-    size_t memAllocated = 0;
+    // Collect every buffer first, then place them all in one allocation.
+    std::vector<InterfaceBufferRequest> requests;
+    const auto reserve = [&requests](dfloat*& buffer, size_t bytes) { requests.push_back({&buffer, bytes}); };
+
     const size_t NUMBER_GHOST_FACE_YZ = layout.ghostFaceYZCount;
     const size_t NUMBER_GHOST_FACE_XZ = layout.ghostFaceXZCount;
     const size_t NUMBER_GHOST_FACE_XY_LOCAL = layout.ghostFaceXYCount;
@@ -508,290 +205,304 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
 
     size_t MacroBoundarySize = NX * NY * sizeof(dfloat);
 
-    cudaMalloc((void **)&(ghostInterface.pop.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * QF);
-    cudaMalloc((void **)&(ghostInterface.pop.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * QF);
-    cudaMalloc((void **)&(ghostInterface.pop.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * QF);
-    cudaMalloc((void **)&(ghostInterface.pop.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * QF);
-    cudaMalloc((void **)&(ghostInterface.pop.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
-    cudaMalloc((void **)&(ghostInterface.pop.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
-    cudaMalloc((void **)&(ghostInterface.popAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * QF);
-    cudaMalloc((void **)&(ghostInterface.popAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * QF);
+    reserve(ghostInterface.pop.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * QF);
+    reserve(ghostInterface.pop.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * QF);
+    reserve(ghostInterface.pop.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * QF);
+    reserve(ghostInterface.pop.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * QF);
+    reserve(ghostInterface.pop.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
+    reserve(ghostInterface.pop.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
+    reserve(ghostInterface.popAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * QF);
+    reserve(ghostInterface.popAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * QF);
 
-    cudaMalloc((void **)&(ghostInterfaceCopy.popAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * QF);
-    cudaMalloc((void **)&(ghostInterfaceCopy.popAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * QF);
+    reserve(ghostInterfaceCopy.popAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * QF);
+    reserve(ghostInterfaceCopy.popAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * QF);
 
     #ifdef STREAMING_AB
-        cudaMalloc((void **)&(ghostInterfaceCopy.pop.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * QF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.pop.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * QF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.pop.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * QF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.pop.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * QF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.pop.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.pop.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
+        reserve(ghostInterfaceCopy.pop.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * QF);
+        reserve(ghostInterfaceCopy.pop.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * QF);
+        reserve(ghostInterfaceCopy.pop.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * QF);
+        reserve(ghostInterfaceCopy.pop.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * QF);
+        reserve(ghostInterfaceCopy.pop.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
+        reserve(ghostInterfaceCopy.pop.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
     #endif // STREAMING_AB
 
-    cudaMalloc((void **)&(macroInterfaceGPU.rho.Z_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.rho.Z_1), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.rho.auxZ_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.rho.auxZ_1), MacroBoundarySize);
+    reserve(macroInterfaceGPU.rho.Z_0, MacroBoundarySize);
+    reserve(macroInterfaceGPU.rho.Z_1, MacroBoundarySize);
+    reserve(macroInterfaceGPU.rho.auxZ_0, MacroBoundarySize);
+    reserve(macroInterfaceGPU.rho.auxZ_1, MacroBoundarySize);
 
-    cudaMalloc((void **)&(macroInterfaceGPUCopy.rho.auxZ_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPUCopy.rho.auxZ_1), MacroBoundarySize);
+    reserve(macroInterfaceGPUCopy.rho.auxZ_0, MacroBoundarySize);
+    reserve(macroInterfaceGPUCopy.rho.auxZ_1, MacroBoundarySize);
 
-    cudaMalloc((void **)&(macroInterfaceGPU.ux.Z_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.ux.Z_1), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.ux.auxZ_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.ux.auxZ_1), MacroBoundarySize);
+    reserve(macroInterfaceGPU.ux.Z_0, MacroBoundarySize);
+    reserve(macroInterfaceGPU.ux.Z_1, MacroBoundarySize);
+    reserve(macroInterfaceGPU.ux.auxZ_0, MacroBoundarySize);
+    reserve(macroInterfaceGPU.ux.auxZ_1, MacroBoundarySize);
 
-    cudaMalloc((void **)&(macroInterfaceGPUCopy.ux.auxZ_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPUCopy.ux.auxZ_1), MacroBoundarySize);
+    reserve(macroInterfaceGPUCopy.ux.auxZ_0, MacroBoundarySize);
+    reserve(macroInterfaceGPUCopy.ux.auxZ_1, MacroBoundarySize);
 
-    cudaMalloc((void **)&(macroInterfaceGPU.uy.Z_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.uy.Z_1), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.uy.auxZ_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.uy.auxZ_1), MacroBoundarySize);
+    reserve(macroInterfaceGPU.uy.Z_0, MacroBoundarySize);
+    reserve(macroInterfaceGPU.uy.Z_1, MacroBoundarySize);
+    reserve(macroInterfaceGPU.uy.auxZ_0, MacroBoundarySize);
+    reserve(macroInterfaceGPU.uy.auxZ_1, MacroBoundarySize);
     
-    cudaMalloc((void **)&(macroInterfaceGPUCopy.uy.auxZ_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPUCopy.uy.auxZ_1), MacroBoundarySize);
+    reserve(macroInterfaceGPUCopy.uy.auxZ_0, MacroBoundarySize);
+    reserve(macroInterfaceGPUCopy.uy.auxZ_1, MacroBoundarySize);
 
-    cudaMalloc((void **)&(macroInterfaceGPU.uz.Z_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.uz.Z_1), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.uz.auxZ_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPU.uz.auxZ_1), MacroBoundarySize);
+    reserve(macroInterfaceGPU.uz.Z_0, MacroBoundarySize);
+    reserve(macroInterfaceGPU.uz.Z_1, MacroBoundarySize);
+    reserve(macroInterfaceGPU.uz.auxZ_0, MacroBoundarySize);
+    reserve(macroInterfaceGPU.uz.auxZ_1, MacroBoundarySize);
 
-    cudaMalloc((void **)&(macroInterfaceGPUCopy.uz.auxZ_0), MacroBoundarySize);
-    cudaMalloc((void **)&(macroInterfaceGPUCopy.uz.auxZ_1), MacroBoundarySize);
+    reserve(macroInterfaceGPUCopy.uz.auxZ_0, MacroBoundarySize);
+    reserve(macroInterfaceGPUCopy.uz.auxZ_1, MacroBoundarySize);
 
     #ifdef SECOND_DIST
-        cudaMalloc((void **)&(ghostInterface.g.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.g.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.g.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.g.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.g.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.g.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.gAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.gAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.g.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.g.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.g.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.g.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.g.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.g.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.gAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.gAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.gAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.gAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.gAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.gAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.g.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.g.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.g.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.g.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.g.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.g.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.g.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.g.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.g.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.g.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.g.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.g.auxZ_1, MacroBoundarySize);
     #endif //SECOND_DIST
 
     #ifdef PHI_DIST
-        cudaMalloc((void **)&(ghostInterface.phi.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.phi.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.phi.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.phi.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.phi.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.phi.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.phiAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.phiAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.phi.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.phi.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.phi.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.phi.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.phi.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.phi.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.phiAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.phiAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.phiAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.phiAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.phiAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.phiAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.phi.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.phi.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.phi.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.phi.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.phi.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.phi.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.phi.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.phi.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.phi.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.phi.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.phi.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.phi.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.nx.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.nx.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.nx.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.nx.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.nx.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.nx.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.nx.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.nx.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.nx.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.nx.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.nx.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.nx.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.ny.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.ny.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.ny.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.ny.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.ny.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.ny.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.ny.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.ny.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.ny.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.ny.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.ny.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.ny.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.nz.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.nz.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.nz.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.nz.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.nz.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.nz.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.nz.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.nz.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.nz.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.nz.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.nz.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.nz.auxZ_1, MacroBoundarySize);
 
     #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-            cudaMalloc((void **)&(macroInterfaceGPU.mu.Z_0), MacroBoundarySize);
-            cudaMalloc((void **)&(macroInterfaceGPU.mu.Z_1), MacroBoundarySize);
-            cudaMalloc((void **)&(macroInterfaceGPU.mu.auxZ_0), MacroBoundarySize);
-            cudaMalloc((void **)&(macroInterfaceGPU.mu.auxZ_1), MacroBoundarySize);
+            reserve(macroInterfaceGPU.mu.Z_0, MacroBoundarySize);
+            reserve(macroInterfaceGPU.mu.Z_1, MacroBoundarySize);
+            reserve(macroInterfaceGPU.mu.auxZ_0, MacroBoundarySize);
+            reserve(macroInterfaceGPU.mu.auxZ_1, MacroBoundarySize);
 
-            cudaMalloc((void **)&(macroInterfaceGPUCopy.mu.auxZ_0), MacroBoundarySize);
-            cudaMalloc((void **)&(macroInterfaceGPUCopy.mu.auxZ_1), MacroBoundarySize);
+            reserve(macroInterfaceGPUCopy.mu.auxZ_0, MacroBoundarySize);
+            reserve(macroInterfaceGPUCopy.mu.auxZ_1, MacroBoundarySize);
     #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
     #endif //PHI_DIST
 
     #ifdef LAMBDA_DIST
-        cudaMalloc((void **)&(ghostInterface.lambda.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.lambda.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.lambda.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.lambda.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.lambda.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.lambda.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.lambdaAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.lambdaAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.lambda.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.lambda.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.lambda.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.lambda.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.lambda.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.lambda.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.lambdaAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.lambdaAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.lambdaAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.lambdaAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.lambdaAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.lambdaAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.lambda.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.lambda.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.lambda.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.lambda.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.lambda.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.lambda.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.lambda.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.lambda.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.lambda.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.lambda.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.lambda.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.lambda.auxZ_1, MacroBoundarySize);
     #endif //LAMBDA_DIST
 
     #ifdef A_XX_DIST
-        cudaMalloc((void **)&(ghostInterface.Axx.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axx.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axx.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axx.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axx.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.Axx.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.AxxAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.AxxAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.Axx.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Axx.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Axx.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Axx.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Axx.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.Axx.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.AxxAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.AxxAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.AxxAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.AxxAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AxxAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AxxAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.Axx.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axx.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axx.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axx.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axx.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axx.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axx.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axx.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Axx.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Axx.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Axx.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Axx.auxZ_1, MacroBoundarySize);
     #endif //A_XX_DIST
 
     #ifdef A_XY_DIST
-        cudaMalloc((void **)&(ghostInterface.Axy.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axy.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axy.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axy.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axy.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.Axy.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.AxyAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.AxyAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.Axy.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Axy.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Axy.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Axy.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Axy.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.Axy.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.AxyAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.AxyAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.AxyAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.AxyAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AxyAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AxyAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.Axy.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axy.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axy.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axy.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axy.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axy.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axy.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axy.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Axy.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Axy.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Axy.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Axy.auxZ_1, MacroBoundarySize);
     #endif //A_XY_DIST
 
     #ifdef A_XZ_DIST
-        cudaMalloc((void **)&(ghostInterface.Axz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axz.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axz.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Axz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.Axz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.AxzAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.AxzAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.Axz.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Axz.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Axz.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Axz.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Axz.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.Axz.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.AxzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.AxzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.AxzAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.AxzAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AxzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AxzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.Axz.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axz.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axz.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Axz.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axz.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axz.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axz.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Axz.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Axz.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Axz.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Axz.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Axz.auxZ_1, MacroBoundarySize);
     #endif //A_XZ_DIST
 
     #ifdef A_YY_DIST
-        cudaMalloc((void **)&(ghostInterface.Ayy.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayy.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayy.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayy.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayy.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayy.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.AyyAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.AyyAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.Ayy.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Ayy.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Ayy.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Ayy.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Ayy.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.Ayy.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.AyyAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.AyyAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.AyyAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.AyyAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AyyAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AyyAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.Ayy.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Ayy.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Ayy.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Ayy.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.Ayy.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Ayy.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Ayy.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Ayy.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Ayy.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Ayy.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Ayy.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Ayy.auxZ_1, MacroBoundarySize);
     #endif //A_YY_DIST
 
     #ifdef A_YZ_DIST
-        cudaMalloc((void **)&(ghostInterface.Ayz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayz.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayz.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.Ayz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.AyzAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.AyzAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.Ayz.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Ayz.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Ayz.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Ayz.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Ayz.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.Ayz.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.AyzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.AyzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.AyzAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.AyzAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AyzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AyzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.Ayz.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Ayz.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Ayz.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Ayz.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.Ayz.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Ayz.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Ayz.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Ayz.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Ayz.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Ayz.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Ayz.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Ayz.auxZ_1, MacroBoundarySize);
     #endif //A_YZ_DIST
 
     #ifdef A_ZZ_DIST
-        cudaMalloc((void **)&(ghostInterface.Azz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Azz.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Azz.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Azz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        cudaMalloc((void **)&(ghostInterface.Azz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.Azz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        cudaMalloc((void **)&(ghostInterface.AzzAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterface.AzzAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.Azz.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Azz.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
+        reserve(ghostInterface.Azz.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Azz.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
+        reserve(ghostInterface.Azz.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.Azz.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
+        reserve(ghostInterface.AzzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterface.AzzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(ghostInterfaceCopy.AzzAux.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        cudaMalloc((void **)&(ghostInterfaceCopy.AzzAux.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AzzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+        reserve(ghostInterfaceCopy.AzzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
 
-        cudaMalloc((void **)&(macroInterfaceGPU.Azz.Z_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Azz.Z_1), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Azz.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPU.Azz.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPU.Azz.Z_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Azz.Z_1, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Azz.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPU.Azz.auxZ_1, MacroBoundarySize);
 
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Azz.auxZ_0), MacroBoundarySize);
-        cudaMalloc((void **)&(macroInterfaceGPUCopy.Azz.auxZ_1), MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Azz.auxZ_0, MacroBoundarySize);
+        reserve(macroInterfaceGPUCopy.Azz.auxZ_1, MacroBoundarySize);
     #endif //A_ZZ_DIST
+
+    // Same alignment as separate cudaMalloc calls would give.
+    constexpr size_t BUFFER_ALIGNMENT = 256;
+    size_t memAllocated = 0;
+    for (const InterfaceBufferRequest& request : requests) memAllocated += (request.bytes + BUFFER_ALIGNMENT - 1) / BUFFER_ALIGNMENT * BUFFER_ALIGNMENT;
+
+    checkCudaErrors(cudaMalloc(&ghostInterface.storage, memAllocated));
+    checkCudaErrors(cudaMemset(ghostInterface.storage, 0, memAllocated));
+
+    char* next = static_cast<char*>(ghostInterface.storage);
+    for (const InterfaceBufferRequest& request : requests) {
+        *request.buffer = reinterpret_cast<dfloat*>(next);
+        next += (request.bytes + BUFFER_ALIGNMENT - 1) / BUFFER_ALIGNMENT * BUFFER_ALIGNMENT;
+    }
 
     if (false && (LOAD_CHECKPOINT || CHECKPOINT_SAVE))
     {
@@ -880,7 +591,6 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
     }
 
     printf("Device Memory Allocated for Interface: %.2f MB \n", (float)memAllocated /(1024.0 * 1024.0)); if(console_flush) fflush(stdout);
-#undef cudaMalloc
 }
 
 /**
