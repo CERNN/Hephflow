@@ -52,79 +52,15 @@ void interfaceFree(ghostInterfaceData &ghostInterface)
         cudaFreeHost(ghostInterface.h_pop.Y_1);
         cudaFreeHost(ghostInterface.h_pop.Z_0);
         cudaFreeHost(ghostInterface.h_pop.Z_1);
-        #ifdef SECOND_DIST
-            cudaFreeHost(ghostInterface.h_g.X_0);
-            cudaFreeHost(ghostInterface.h_g.X_1);
-            cudaFreeHost(ghostInterface.h_g.Y_0);
-            cudaFreeHost(ghostInterface.h_g.Y_1);
-            cudaFreeHost(ghostInterface.h_g.Z_0);
-            cudaFreeHost(ghostInterface.h_g.Z_1);
-        #endif //SECOND_DIST
-        #ifdef PHI_DIST
-            cudaFreeHost(ghostInterface.h_phi.X_0);
-            cudaFreeHost(ghostInterface.h_phi.X_1);
-            cudaFreeHost(ghostInterface.h_phi.Y_0);
-            cudaFreeHost(ghostInterface.h_phi.Y_1);
-            cudaFreeHost(ghostInterface.h_phi.Z_0);
-            cudaFreeHost(ghostInterface.h_phi.Z_1);
-        #endif //PHI_DIST
-        #ifdef LAMBDA_DIST
-            cudaFreeHost(ghostInterface.h_lambda.X_0);
-            cudaFreeHost(ghostInterface.h_lambda.X_1);
-            cudaFreeHost(ghostInterface.h_lambda.Y_0);
-            cudaFreeHost(ghostInterface.h_lambda.Y_1);
-            cudaFreeHost(ghostInterface.h_lambda.Z_0);
-            cudaFreeHost(ghostInterface.h_lambda.Z_1);
-        #endif //LAMBDA_DIST
-        #ifdef A_XX_DIST
-            cudaFreeHost(ghostInterface.h_Axx.X_0);
-            cudaFreeHost(ghostInterface.h_Axx.X_1);
-            cudaFreeHost(ghostInterface.h_Axx.Y_0);
-            cudaFreeHost(ghostInterface.h_Axx.Y_1);
-            cudaFreeHost(ghostInterface.h_Axx.Z_0);
-            cudaFreeHost(ghostInterface.h_Axx.Z_1);
-        #endif //A_XX_DIST
-        #ifdef A_XY_DIST
-            cudaFreeHost(ghostInterface.h_Axy.X_0);
-            cudaFreeHost(ghostInterface.h_Axy.X_1);
-            cudaFreeHost(ghostInterface.h_Axy.Y_0);
-            cudaFreeHost(ghostInterface.h_Axy.Y_1);
-            cudaFreeHost(ghostInterface.h_Axy.Z_0);
-            cudaFreeHost(ghostInterface.h_Axy.Z_1);
-        #endif //A_XY_DIST
-        #ifdef A_XZ_DIST
-            cudaFreeHost(ghostInterface.h_Axz.X_0);
-            cudaFreeHost(ghostInterface.h_Axz.X_1);
-            cudaFreeHost(ghostInterface.h_Axz.Y_0);
-            cudaFreeHost(ghostInterface.h_Axz.Y_1);
-            cudaFreeHost(ghostInterface.h_Axz.Z_0);
-            cudaFreeHost(ghostInterface.h_Axz.Z_1);
-        #endif //A_XZ_DIST
-        #ifdef A_YY_DIST
-            cudaFreeHost(ghostInterface.h_Ayy.X_0);
-            cudaFreeHost(ghostInterface.h_Ayy.X_1);
-            cudaFreeHost(ghostInterface.h_Ayy.Y_0);
-            cudaFreeHost(ghostInterface.h_Ayy.Y_1);
-            cudaFreeHost(ghostInterface.h_Ayy.Z_0);
-            cudaFreeHost(ghostInterface.h_Ayy.Z_1);
-        #endif //A_YY_DIST
-        #ifdef A_YZ_DIST
-            cudaFreeHost(ghostInterface.h_Ayz.X_0);
-            cudaFreeHost(ghostInterface.h_Ayz.X_1);
-            cudaFreeHost(ghostInterface.h_Ayz.Y_0);
-            cudaFreeHost(ghostInterface.h_Ayz.Y_1);
-            cudaFreeHost(ghostInterface.h_Ayz.Z_0);
-            cudaFreeHost(ghostInterface.h_Ayz.Z_1);
-        #endif //A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            cudaFreeHost(ghostInterface.h_Azz.X_0);
-            cudaFreeHost(ghostInterface.h_Azz.X_1);
-            cudaFreeHost(ghostInterface.h_Azz.Y_0);
-            cudaFreeHost(ghostInterface.h_Azz.Y_1);
-            cudaFreeHost(ghostInterface.h_Azz.Z_0);
-            cudaFreeHost(ghostInterface.h_Azz.Z_1);
-        #endif //A_ZZ_DIST
-
+        #define FREE_HOST_FACES(field, moment, ...) \
+            cudaFreeHost(ghostInterface.h_##field.X_0); \
+            cudaFreeHost(ghostInterface.h_##field.X_1); \
+            cudaFreeHost(ghostInterface.h_##field.Y_0); \
+            cudaFreeHost(ghostInterface.h_##field.Y_1); \
+            cudaFreeHost(ghostInterface.h_##field.Z_0); \
+            cudaFreeHost(ghostInterface.h_##field.Z_1);
+        TRANSPORTED_FIELDS(FREE_HOST_FACES)
+        #undef FREE_HOST_FACES
     }
 }
 
@@ -226,269 +162,29 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
         reserve(ghostInterfaceCopy.pop.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF);
     #endif // STREAMING_AB
 
-    reserve(macroInterfaceGPU.rho.Z_0, MacroBoundarySize);
-    reserve(macroInterfaceGPU.rho.Z_1, MacroBoundarySize);
-    reserve(macroInterfaceGPU.rho.auxZ_0, MacroBoundarySize);
-    reserve(macroInterfaceGPU.rho.auxZ_1, MacroBoundarySize);
+    #define RESERVE_MACRO_HALO(field, moment, ...) \
+        reserve(macroInterfaceGPU.field.Z_0, MacroBoundarySize); \
+        reserve(macroInterfaceGPU.field.Z_1, MacroBoundarySize); \
+        reserve(macroInterfaceGPU.field.auxZ_0, MacroBoundarySize); \
+        reserve(macroInterfaceGPU.field.auxZ_1, MacroBoundarySize); \
+        reserve(macroInterfaceGPUCopy.field.auxZ_0, MacroBoundarySize); \
+        reserve(macroInterfaceGPUCopy.field.auxZ_1, MacroBoundarySize);
+    MACRO_HALO_FIELDS(RESERVE_MACRO_HALO)
+    #undef RESERVE_MACRO_HALO
 
-    reserve(macroInterfaceGPUCopy.rho.auxZ_0, MacroBoundarySize);
-    reserve(macroInterfaceGPUCopy.rho.auxZ_1, MacroBoundarySize);
-
-    reserve(macroInterfaceGPU.ux.Z_0, MacroBoundarySize);
-    reserve(macroInterfaceGPU.ux.Z_1, MacroBoundarySize);
-    reserve(macroInterfaceGPU.ux.auxZ_0, MacroBoundarySize);
-    reserve(macroInterfaceGPU.ux.auxZ_1, MacroBoundarySize);
-
-    reserve(macroInterfaceGPUCopy.ux.auxZ_0, MacroBoundarySize);
-    reserve(macroInterfaceGPUCopy.ux.auxZ_1, MacroBoundarySize);
-
-    reserve(macroInterfaceGPU.uy.Z_0, MacroBoundarySize);
-    reserve(macroInterfaceGPU.uy.Z_1, MacroBoundarySize);
-    reserve(macroInterfaceGPU.uy.auxZ_0, MacroBoundarySize);
-    reserve(macroInterfaceGPU.uy.auxZ_1, MacroBoundarySize);
-    
-    reserve(macroInterfaceGPUCopy.uy.auxZ_0, MacroBoundarySize);
-    reserve(macroInterfaceGPUCopy.uy.auxZ_1, MacroBoundarySize);
-
-    reserve(macroInterfaceGPU.uz.Z_0, MacroBoundarySize);
-    reserve(macroInterfaceGPU.uz.Z_1, MacroBoundarySize);
-    reserve(macroInterfaceGPU.uz.auxZ_0, MacroBoundarySize);
-    reserve(macroInterfaceGPU.uz.auxZ_1, MacroBoundarySize);
-
-    reserve(macroInterfaceGPUCopy.uz.auxZ_0, MacroBoundarySize);
-    reserve(macroInterfaceGPUCopy.uz.auxZ_1, MacroBoundarySize);
-
-    #ifdef SECOND_DIST
-        reserve(ghostInterface.g.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.g.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.g.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.g.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.g.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.g.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.gAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.gAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.gAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.gAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.g.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.g.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.g.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.g.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.g.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.g.auxZ_1, MacroBoundarySize);
-    #endif //SECOND_DIST
-
-    #ifdef PHI_DIST
-        reserve(ghostInterface.phi.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.phi.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.phi.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.phi.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.phi.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.phi.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.phiAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.phiAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.phiAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.phiAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.phi.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.phi.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.phi.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.phi.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.phi.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.phi.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPU.nx.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.nx.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.nx.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.nx.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.nx.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.nx.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPU.ny.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.ny.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.ny.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.ny.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.ny.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.ny.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPU.nz.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.nz.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.nz.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.nz.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.nz.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.nz.auxZ_1, MacroBoundarySize);
-
-    #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-            reserve(macroInterfaceGPU.mu.Z_0, MacroBoundarySize);
-            reserve(macroInterfaceGPU.mu.Z_1, MacroBoundarySize);
-            reserve(macroInterfaceGPU.mu.auxZ_0, MacroBoundarySize);
-            reserve(macroInterfaceGPU.mu.auxZ_1, MacroBoundarySize);
-
-            reserve(macroInterfaceGPUCopy.mu.auxZ_0, MacroBoundarySize);
-            reserve(macroInterfaceGPUCopy.mu.auxZ_1, MacroBoundarySize);
-    #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-    #endif //PHI_DIST
-
-    #ifdef LAMBDA_DIST
-        reserve(ghostInterface.lambda.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.lambda.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.lambda.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.lambda.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.lambda.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.lambda.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.lambdaAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.lambdaAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.lambdaAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.lambdaAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.lambda.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.lambda.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.lambda.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.lambda.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.lambda.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.lambda.auxZ_1, MacroBoundarySize);
-    #endif //LAMBDA_DIST
-
-    #ifdef A_XX_DIST
-        reserve(ghostInterface.Axx.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Axx.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Axx.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Axx.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Axx.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.Axx.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.AxxAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.AxxAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.AxxAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.AxxAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.Axx.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axx.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axx.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axx.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.Axx.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.Axx.auxZ_1, MacroBoundarySize);
-    #endif //A_XX_DIST
-
-    #ifdef A_XY_DIST
-        reserve(ghostInterface.Axy.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Axy.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Axy.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Axy.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Axy.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.Axy.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.AxyAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.AxyAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.AxyAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.AxyAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.Axy.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axy.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axy.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axy.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.Axy.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.Axy.auxZ_1, MacroBoundarySize);
-    #endif //A_XY_DIST
-
-    #ifdef A_XZ_DIST
-        reserve(ghostInterface.Axz.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Axz.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Axz.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Axz.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Axz.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.Axz.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.AxzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.AxzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.AxzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.AxzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.Axz.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axz.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axz.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Axz.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.Axz.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.Axz.auxZ_1, MacroBoundarySize);
-    #endif //A_XZ_DIST
-
-    #ifdef A_YY_DIST
-        reserve(ghostInterface.Ayy.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Ayy.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Ayy.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Ayy.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Ayy.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.Ayy.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.AyyAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.AyyAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.AyyAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.AyyAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.Ayy.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Ayy.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Ayy.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Ayy.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.Ayy.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.Ayy.auxZ_1, MacroBoundarySize);
-    #endif //A_YY_DIST
-
-    #ifdef A_YZ_DIST
-        reserve(ghostInterface.Ayz.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Ayz.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Ayz.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Ayz.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Ayz.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.Ayz.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.AyzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.AyzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.AyzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.AyzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.Ayz.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Ayz.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Ayz.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Ayz.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.Ayz.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.Ayz.auxZ_1, MacroBoundarySize);
-    #endif //A_YZ_DIST
-
-    #ifdef A_ZZ_DIST
-        reserve(ghostInterface.Azz.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Azz.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF);
-        reserve(ghostInterface.Azz.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Azz.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF);
-        reserve(ghostInterface.Azz.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.Azz.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF);
-        reserve(ghostInterface.AzzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterface.AzzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(ghostInterfaceCopy.AzzAux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-        reserve(ghostInterfaceCopy.AzzAux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
-
-        reserve(macroInterfaceGPU.Azz.Z_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Azz.Z_1, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Azz.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPU.Azz.auxZ_1, MacroBoundarySize);
-
-        reserve(macroInterfaceGPUCopy.Azz.auxZ_0, MacroBoundarySize);
-        reserve(macroInterfaceGPUCopy.Azz.auxZ_1, MacroBoundarySize);
-    #endif //A_ZZ_DIST
+    #define RESERVE_FIELD_INTERFACE(field, moment, ...) \
+        reserve(ghostInterface.field.X_0, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF); \
+        reserve(ghostInterface.field.X_1, sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF); \
+        reserve(ghostInterface.field.Y_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF); \
+        reserve(ghostInterface.field.Y_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF); \
+        reserve(ghostInterface.field.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF); \
+        reserve(ghostInterface.field.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF); \
+        reserve(ghostInterface.field##Aux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF); \
+        reserve(ghostInterface.field##Aux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF); \
+        reserve(ghostInterfaceCopy.field##Aux.Z_0, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF); \
+        reserve(ghostInterfaceCopy.field##Aux.Z_1, sizeof(dfloat) * NUMBER_GHOST_FACE_XY_AUX * GF);
+    TRANSPORTED_FIELDS(RESERVE_FIELD_INTERFACE)
+    #undef RESERVE_FIELD_INTERFACE
 
     // Same alignment as separate cudaMalloc calls would give.
     constexpr size_t BUFFER_ALIGNMENT = 256;
@@ -513,81 +209,15 @@ void interfaceMalloc(ghostInterfaceData &ghostInterface, ghostInterfaceData &gho
         checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_pop.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF));
         checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_pop.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * QF));
 
-        #ifdef SECOND_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_g.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //SECOND_DIST
-
-        #ifdef PHI_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_phi.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //PHI_DIST
-
-        #ifdef LAMBDA_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_lambda.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //LAMBDA_DIST
-
-        #ifdef A_XX_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axx.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //A_XX_DIST
-        #ifdef A_XY_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axy.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //A_XY_DIST
-        #ifdef A_XZ_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Axz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //A_XZ_DIST
-        #ifdef A_YY_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayy.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //A_YY_DIST
-        #ifdef A_YZ_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Ayz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_Azz.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
-        #endif //A_ZZ_DIST
+        #define ALLOCATE_HOST_FACES(field, moment, ...) \
+            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_##field.X_0), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF)); \
+            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_##field.X_1), sizeof(dfloat) * NUMBER_GHOST_FACE_YZ * GF)); \
+            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_##field.Y_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF)); \
+            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_##field.Y_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XZ * GF)); \
+            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_##field.Z_0), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF)); \
+            checkCudaErrors(cudaMallocHost((void **)&(ghostInterface.h_##field.Z_1), sizeof(dfloat) * NUMBER_GHOST_FACE_XY_LOCAL * GF));
+        TRANSPORTED_FIELDS(ALLOCATE_HOST_FACES)
+        #undef ALLOCATE_HOST_FACES
     }
 
     printf("Device Memory Allocated for Interface: %.2f MB \n", (float)memAllocated /(1024.0 * 1024.0)); if(console_flush) fflush(stdout);

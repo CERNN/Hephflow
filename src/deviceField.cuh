@@ -573,209 +573,26 @@ typedef struct deviceField{
             params.polymerStressHalo = polymerStressHalo[g][params.streamingParity];
         #endif // CONFORMATION_PHYSICAL_A_HALO
 
-        params.rho_macro.Z_0 = macroInterfaceGPU[g].rho.Z_0;
-        params.rho_macro.Z_1 = macroInterfaceGPU[g].rho.Z_1;
-        params.rho_macro.auxZ_0 = macroInterfaceGPU[g].rho.auxZ_0;
-        params.rho_macro.auxZ_1 = macroInterfaceGPU[g].rho.auxZ_1;
+        #define SET_MACRO_PARAMS(field, moment, ...) \
+            params.field##_macro = macroInterfaceGPU[g].field; \
+            params.field##_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].field.auxZ_0; \
+            params.field##_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].field.auxZ_1;
+        MACRO_HALO_FIELDS(SET_MACRO_PARAMS)
+        #undef SET_MACRO_PARAMS
 
-        params.rho_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].rho.auxZ_0;
-        params.rho_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].rho.auxZ_1;
-
-        params.ux_macro.Z_0 = macroInterfaceGPU[g].ux.Z_0;
-        params.ux_macro.Z_1 = macroInterfaceGPU[g].ux.Z_1;
-        params.ux_macro.auxZ_0 = macroInterfaceGPU[g].ux.auxZ_0;
-        params.ux_macro.auxZ_1 = macroInterfaceGPU[g].ux.auxZ_1;
-
-        params.ux_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].ux.auxZ_0;
-        params.ux_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].ux.auxZ_1;
-
-        params.uy_macro.Z_0 = macroInterfaceGPU[g].uy.Z_0;
-        params.uy_macro.Z_1 = macroInterfaceGPU[g].uy.Z_1;
-        params.uy_macro.auxZ_0 = macroInterfaceGPU[g].uy.auxZ_0;
-        params.uy_macro.auxZ_1 = macroInterfaceGPU[g].uy.auxZ_1;
-
-        params.uy_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].uy.auxZ_0;
-        params.uy_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].uy.auxZ_1;
-
-        params.uz_macro.Z_0 = macroInterfaceGPU[g].uz.Z_0;
-        params.uz_macro.Z_1 = macroInterfaceGPU[g].uz.Z_1;
-        params.uz_macro.auxZ_0 = macroInterfaceGPU[g].uz.auxZ_0;
-        params.uz_macro.auxZ_1 = macroInterfaceGPU[g].uz.auxZ_1;
-
-        params.uz_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].uz.auxZ_0;
-        params.uz_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].uz.auxZ_1;
-
-        #ifdef SECOND_DIST
-            params.g.X_0    = ghostInterface[g].g.X_0;
-            params.g.X_1    = ghostInterface[g].g.X_1;
-            params.g.Y_0    = ghostInterface[g].g.Y_0;
-            params.g.Y_1    = ghostInterface[g].g.Y_1;
-            params.g.Z_0    = ghostInterface[g].g.Z_0;
-            params.g.Z_1    = ghostInterface[g].g.Z_1;
-            params.g.auxZ_0 = ghostInterface[g].gAux.Z_0;
-            params.g.auxZ_1 = ghostInterface[g].gAux.Z_1;
-
-            params.gCopy.auxZ_0 = ghostInterfaceCopy[g].gAux.Z_0;
-            params.gCopy.auxZ_1 = ghostInterfaceCopy[g].gAux.Z_1;
-
-            params.g_macro.Z_0 = macroInterfaceGPU[g].g.Z_0;
-            params.g_macro.Z_1 = macroInterfaceGPU[g].g.Z_1;
-            params.g_macro.auxZ_0 = macroInterfaceGPU[g].g.auxZ_0;
-            params.g_macro.auxZ_1 = macroInterfaceGPU[g].g.auxZ_1;
-
-            params.g_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].g.auxZ_0;
-            params.g_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].g.auxZ_1;
-        #endif //SECOND_DIST
-
-        #ifdef LAMBDA_DIST
-            params.lambda.X_0    = ghostInterface[g].lambda.X_0;
-            params.lambda.X_1    = ghostInterface[g].lambda.X_1;
-            params.lambda.Y_0    = ghostInterface[g].lambda.Y_0;
-            params.lambda.Y_1    = ghostInterface[g].lambda.Y_1;
-            params.lambda.Z_0    = ghostInterface[g].lambda.Z_0;
-            params.lambda.Z_1    = ghostInterface[g].lambda.Z_1;
-            params.lambda.auxZ_0 = ghostInterface[g].lambdaAux.Z_0;
-            params.lambda.auxZ_1 = ghostInterface[g].lambdaAux.Z_1;
-
-            params.lambdaCopy.auxZ_0 = ghostInterfaceCopy[g].lambdaAux.Z_0;
-            params.lambdaCopy.auxZ_1 = ghostInterfaceCopy[g].lambdaAux.Z_1;
-
-            params.lambda_macro.Z_0 = macroInterfaceGPU[g].lambda.Z_0;
-            params.lambda_macro.Z_1 = macroInterfaceGPU[g].lambda.Z_1;
-            params.lambda_macro.auxZ_0 = macroInterfaceGPU[g].lambda.auxZ_0;
-            params.lambda_macro.auxZ_1 = macroInterfaceGPU[g].lambda.auxZ_1;
-
-            params.lambda_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].lambda.auxZ_0;
-            params.lambda_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].lambda.auxZ_1;
-        #endif //LAMBDA_DIST
-
-        #ifdef A_XX_DIST
-            params.Axx.X_0    = ghostInterface[g].Axx.X_0;
-            params.Axx.X_1    = ghostInterface[g].Axx.X_1;
-            params.Axx.Y_0    = ghostInterface[g].Axx.Y_0;
-            params.Axx.Y_1    = ghostInterface[g].Axx.Y_1;
-            params.Axx.Z_0    = ghostInterface[g].Axx.Z_0;
-            params.Axx.Z_1    = ghostInterface[g].Axx.Z_1;
-            params.Axx.auxZ_0 = ghostInterface[g].AxxAux.Z_0;
-            params.Axx.auxZ_1 = ghostInterface[g].AxxAux.Z_1;
-
-            params.AxxCopy.auxZ_0 = ghostInterfaceCopy[g].AxxAux.Z_0;
-            params.AxxCopy.auxZ_1 = ghostInterfaceCopy[g].AxxAux.Z_1;
-
-            params.Axx_macro.Z_0 = macroInterfaceGPU[g].Axx.Z_0;
-            params.Axx_macro.Z_1 = macroInterfaceGPU[g].Axx.Z_1;
-            params.Axx_macro.auxZ_0 = macroInterfaceGPU[g].Axx.auxZ_0;
-            params.Axx_macro.auxZ_1 = macroInterfaceGPU[g].Axx.auxZ_1;
-
-            params.Axx_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].Axx.auxZ_0;
-            params.Axx_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].Axx.auxZ_1;
-        #endif //A_XX_DIST
-        #ifdef A_XY_DIST
-            params.Axy.X_0    = ghostInterface[g].Axy.X_0;
-            params.Axy.X_1    = ghostInterface[g].Axy.X_1;
-            params.Axy.Y_0    = ghostInterface[g].Axy.Y_0;
-            params.Axy.Y_1    = ghostInterface[g].Axy.Y_1;
-            params.Axy.Z_0    = ghostInterface[g].Axy.Z_0;
-            params.Axy.Z_1    = ghostInterface[g].Axy.Z_1;
-            params.Axy.auxZ_0 = ghostInterface[g].AxyAux.Z_0;
-            params.Axy.auxZ_1 = ghostInterface[g].AxyAux.Z_1;
-
-            params.AxyCopy.auxZ_0 = ghostInterfaceCopy[g].AxyAux.Z_0;
-            params.AxyCopy.auxZ_1 = ghostInterfaceCopy[g].AxyAux.Z_1;
-
-            params.Axy_macro.Z_0 = macroInterfaceGPU[g].Axy.Z_0;
-            params.Axy_macro.Z_1 = macroInterfaceGPU[g].Axy.Z_1;
-            params.Axy_macro.auxZ_0 = macroInterfaceGPU[g].Axy.auxZ_0;
-            params.Axy_macro.auxZ_1 = macroInterfaceGPU[g].Axy.auxZ_1;
-
-            params.Axy_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].Axy.auxZ_0;
-            params.Axy_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].Axy.auxZ_1;
-
-        #endif //A_XY_DIST
-        #ifdef A_XZ_DIST
-            params.Axz.X_0    = ghostInterface[g].Axz.X_0;
-            params.Axz.X_1    = ghostInterface[g].Axz.X_1;
-            params.Axz.Y_0    = ghostInterface[g].Axz.Y_0;
-            params.Axz.Y_1    = ghostInterface[g].Axz.Y_1;
-            params.Axz.Z_0    = ghostInterface[g].Axz.Z_0;
-            params.Axz.Z_1    = ghostInterface[g].Axz.Z_1;
-            params.Axz.auxZ_0 = ghostInterface[g].AxzAux.Z_0;
-            params.Axz.auxZ_1 = ghostInterface[g].AxzAux.Z_1;
-
-            params.AxzCopy.auxZ_0 = ghostInterfaceCopy[g].AxzAux.Z_0;
-            params.AxzCopy.auxZ_1 = ghostInterfaceCopy[g].AxzAux.Z_1;
-
-            params.Axz_macro.Z_0 = macroInterfaceGPU[g].Axz.Z_0;
-            params.Axz_macro.Z_1 = macroInterfaceGPU[g].Axz.Z_1;
-            params.Axz_macro.auxZ_0 = macroInterfaceGPU[g].Axz.auxZ_0;
-            params.Axz_macro.auxZ_1 = macroInterfaceGPU[g].Axz.auxZ_1;
-
-            params.Axz_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].Axz.auxZ_0;
-            params.Axz_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].Axz.auxZ_1;
-        #endif //A_XZ_DIST
-        #ifdef A_YY_DIST
-            params.Ayy.X_0    = ghostInterface[g].Ayy.X_0;
-            params.Ayy.X_1    = ghostInterface[g].Ayy.X_1;
-            params.Ayy.Y_0    = ghostInterface[g].Ayy.Y_0;
-            params.Ayy.Y_1    = ghostInterface[g].Ayy.Y_1;
-            params.Ayy.Z_0    = ghostInterface[g].Ayy.Z_0;
-            params.Ayy.Z_1    = ghostInterface[g].Ayy.Z_1;
-            params.Ayy.auxZ_0 = ghostInterface[g].AyyAux.Z_0;
-            params.Ayy.auxZ_1 = ghostInterface[g].AyyAux.Z_1;
-
-            params.AyyCopy.auxZ_0 = ghostInterfaceCopy[g].AyyAux.Z_0;
-            params.AyyCopy.auxZ_1 = ghostInterfaceCopy[g].AyyAux.Z_1;
-
-            params.Ayy_macro.Z_0 = macroInterfaceGPU[g].Ayy.Z_0;
-            params.Ayy_macro.Z_1 = macroInterfaceGPU[g].Ayy.Z_1;
-            params.Ayy_macro.auxZ_0 = macroInterfaceGPU[g].Ayy.auxZ_0;
-            params.Ayy_macro.auxZ_1 = macroInterfaceGPU[g].Ayy.auxZ_1;
-
-            params.Ayy_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].Ayy.auxZ_0;
-            params.Ayy_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].Ayy.auxZ_1;
-        #endif //A_YY_DIST
-        #ifdef A_YZ_DIST
-            params.Ayz.X_0    = ghostInterface[g].Ayz.X_0;
-            params.Ayz.X_1    = ghostInterface[g].Ayz.X_1;
-            params.Ayz.Y_0    = ghostInterface[g].Ayz.Y_0;
-            params.Ayz.Y_1    = ghostInterface[g].Ayz.Y_1;
-            params.Ayz.Z_0    = ghostInterface[g].Ayz.Z_0;
-            params.Ayz.Z_1    = ghostInterface[g].Ayz.Z_1;
-            params.Ayz.auxZ_0 = ghostInterface[g].AyzAux.Z_0;
-            params.Ayz.auxZ_1 = ghostInterface[g].AyzAux.Z_1;
-
-            params.AyzCopy.auxZ_0 = ghostInterfaceCopy[g].AyzAux.Z_0;
-            params.AyzCopy.auxZ_1 = ghostInterfaceCopy[g].AyzAux.Z_1;
-
-            params.Ayz_macro.Z_0 = macroInterfaceGPU[g].Ayz.Z_0;
-            params.Ayz_macro.Z_1 = macroInterfaceGPU[g].Ayz.Z_1;
-            params.Ayz_macro.auxZ_0 = macroInterfaceGPU[g].Ayz.auxZ_0;
-            params.Ayz_macro.auxZ_1 = macroInterfaceGPU[g].Ayz.auxZ_1;
-
-            params.Ayz_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].Ayz.auxZ_0;
-            params.Ayz_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].Ayz.auxZ_1;
-        #endif //A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            params.Azz.X_0    = ghostInterface[g].Azz.X_0;
-            params.Azz.X_1    = ghostInterface[g].Azz.X_1;
-            params.Azz.Y_0    = ghostInterface[g].Azz.Y_0;
-            params.Azz.Y_1    = ghostInterface[g].Azz.Y_1;
-            params.Azz.Z_0    = ghostInterface[g].Azz.Z_0;
-            params.Azz.Z_1    = ghostInterface[g].Azz.Z_1;
-            params.Azz.auxZ_0 = ghostInterface[g].AzzAux.Z_0;
-            params.Azz.auxZ_1 = ghostInterface[g].AzzAux.Z_1;
-
-            params.AzzCopy.auxZ_0 = ghostInterfaceCopy[g].AzzAux.Z_0;
-            params.AzzCopy.auxZ_1 = ghostInterfaceCopy[g].AzzAux.Z_1;
-
-            params.Azz_macro.Z_0 = macroInterfaceGPU[g].Azz.Z_0;
-            params.Azz_macro.Z_1 = macroInterfaceGPU[g].Azz.Z_1;
-            params.Azz_macro.auxZ_0 = macroInterfaceGPU[g].Azz.auxZ_0;
-            params.Azz_macro.auxZ_1 = macroInterfaceGPU[g].Azz.auxZ_1;
-
-            params.Azz_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].Azz.auxZ_0;
-            params.Azz_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].Azz.auxZ_1;
-        #endif //A_ZZ_DIST
+        #define SET_FIELD_PARAMS(field, moment, ...) \
+            params.field.X_0 = ghostInterface[g].field.X_0; \
+            params.field.X_1 = ghostInterface[g].field.X_1; \
+            params.field.Y_0 = ghostInterface[g].field.Y_0; \
+            params.field.Y_1 = ghostInterface[g].field.Y_1; \
+            params.field.Z_0 = ghostInterface[g].field.Z_0; \
+            params.field.Z_1 = ghostInterface[g].field.Z_1; \
+            params.field.auxZ_0 = ghostInterface[g].field##Aux.Z_0; \
+            params.field.auxZ_1 = ghostInterface[g].field##Aux.Z_1; \
+            params.field##Copy.auxZ_0 = ghostInterfaceCopy[g].field##Aux.Z_0; \
+            params.field##Copy.auxZ_1 = ghostInterfaceCopy[g].field##Aux.Z_1;
+        TRANSPORTED_FIELDS(SET_FIELD_PARAMS)
+        #undef SET_FIELD_PARAMS
 
         #ifdef DENSITY_CORRECTION
             params.d_mean_rho = d_mean_rho[g];
@@ -831,60 +648,6 @@ typedef struct deviceField{
             params.phasePropsA = phasePropsA;
         #ifdef PHI_DIST
                 params.phasePropsB = phasePropsB;
-                params.phi.X_0    = ghostInterface[g].phi.X_0;
-                params.phi.X_1    = ghostInterface[g].phi.X_1;
-                params.phi.Y_0    = ghostInterface[g].phi.Y_0;
-                params.phi.Y_1    = ghostInterface[g].phi.Y_1;
-                params.phi.Z_0    = ghostInterface[g].phi.Z_0;
-                params.phi.Z_1    = ghostInterface[g].phi.Z_1;
-                params.phi.auxZ_0 = ghostInterface[g].phiAux.Z_0;
-                params.phi.auxZ_1 = ghostInterface[g].phiAux.Z_1;
-
-                params.phiCopy.auxZ_0 = ghostInterfaceCopy[g].phiAux.Z_0;
-                params.phiCopy.auxZ_1 = ghostInterfaceCopy[g].phiAux.Z_1;
-
-                params.phi_macro.Z_0 = macroInterfaceGPU[g].phi.Z_0;
-                params.phi_macro.Z_1 = macroInterfaceGPU[g].phi.Z_1;
-                params.phi_macro.auxZ_0 = macroInterfaceGPU[g].phi.auxZ_0;
-                params.phi_macro.auxZ_1 = macroInterfaceGPU[g].phi.auxZ_1;
-
-                params.phi_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].phi.auxZ_0;
-                params.phi_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].phi.auxZ_1;
-
-                params.nx_macro.Z_0 = macroInterfaceGPU[g].nx.Z_0;
-                params.nx_macro.Z_1 = macroInterfaceGPU[g].nx.Z_1;
-                params.nx_macro.auxZ_0 = macroInterfaceGPU[g].nx.auxZ_0;
-                params.nx_macro.auxZ_1 = macroInterfaceGPU[g].nx.auxZ_1;
-
-                params.nx_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].nx.auxZ_0;
-                params.nx_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].nx.auxZ_1;
-
-                params.ny_macro.Z_0 = macroInterfaceGPU[g].ny.Z_0;
-                params.ny_macro.Z_1 = macroInterfaceGPU[g].ny.Z_1;
-                params.ny_macro.auxZ_0 = macroInterfaceGPU[g].ny.auxZ_0;
-                params.ny_macro.auxZ_1 = macroInterfaceGPU[g].ny.auxZ_1;
-
-                params.ny_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].ny.auxZ_0;
-                params.ny_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].ny.auxZ_1;
-
-                params.nz_macro.Z_0 = macroInterfaceGPU[g].nz.Z_0;
-                params.nz_macro.Z_1 = macroInterfaceGPU[g].nz.Z_1;
-                params.nz_macro.auxZ_0 = macroInterfaceGPU[g].nz.auxZ_0;
-                params.nz_macro.auxZ_1 = macroInterfaceGPU[g].nz.auxZ_1;
-
-                params.nz_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].nz.auxZ_0;
-                params.nz_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].nz.auxZ_1;
-
-        #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-                    params.mu_macro.Z_0 = macroInterfaceGPU[g].mu.Z_0;
-                    params.mu_macro.Z_1 = macroInterfaceGPU[g].mu.Z_1;
-                    params.mu_macro.auxZ_0 = macroInterfaceGPU[g].mu.auxZ_0;
-                    params.mu_macro.auxZ_1 = macroInterfaceGPU[g].mu.auxZ_1;
-
-                    params.mu_macroCopy.auxZ_0 = macroInterfaceGPUCopy[g].mu.auxZ_0;
-                    params.mu_macroCopy.auxZ_1 = macroInterfaceGPUCopy[g].mu.auxZ_1;
-        #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-
         #endif //PHI_DIST
         #endif //NON_NEWTONIAN_FLUID || CONFORMATION_TENSOR
 
@@ -1014,120 +777,9 @@ typedef struct deviceField{
 
         auto& dstIface = stepParity ? allDevices[gNext].macroInterfaceGPU[gNext] : allDevices[gNext].macroInterfaceGPUCopy[gNext];
 
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.rho.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].rho.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-        ));
-
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.ux.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].ux.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-        ));
-
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.uy.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].uy.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-        ));
-
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.uz.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].uz.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-        ));
-
-        #ifdef SECOND_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.g.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].g.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //SECOND_DIST
-        #ifdef LAMBDA_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.lambda.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].lambda.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //LAMBDA_DIST
-        #ifdef A_XX_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Axx.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].Axx.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_XX_DIST
-        #ifdef A_XY_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Axy.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].Axy.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_XY_DIST
-        #ifdef A_XZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Axz.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].Axz.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_XZ_DIST
-        #ifdef A_YY_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Ayy.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].Ayy.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_YY_DIST
-        #ifdef A_YZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Ayz.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].Ayz.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Azz.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].Azz.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_ZZ_DIST
-
-        #ifdef PHI_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.phi.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].phi.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.nx.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].nx.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.ny.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].ny.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.nz.auxZ_1, GPUS_TO_USE[gNext],
-            allDevices[g].macroInterfaceGPU[g].nz.Z_1, GPUS_TO_USE[g],
-            MacroHaloSize, streamLBM
-            ));
-
-        #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-                checkCudaErrors(cudaMemcpyPeerAsync(
-                dstIface.mu.auxZ_1, GPUS_TO_USE[gNext],
-                allDevices[g].macroInterfaceGPU[g].mu.Z_1, GPUS_TO_USE[g],
-                MacroHaloSize, streamLBM
-                ));
-        #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-        #endif //PHI_DIST
+        #define SEND_MACRO_TOP(field, moment, ...) checkCudaErrors(cudaMemcpyPeerAsync(dstIface.field.auxZ_1, GPUS_TO_USE[gNext], allDevices[g].macroInterfaceGPU[g].field.Z_1, GPUS_TO_USE[g], MacroHaloSize, streamLBM));
+        MACRO_HALO_FIELDS(SEND_MACRO_TOP)
+        #undef SEND_MACRO_TOP
     }
 
     /** @brief Sends the bottom macroscopic halo from GPU @p g to its predecessor. */
@@ -1144,116 +796,9 @@ typedef struct deviceField{
         auto& dstIface = stepParity ? allDevices[g].macroInterfaceGPU[g]
                                     : allDevices[g].macroInterfaceGPUCopy[g];
 
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.rho.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].rho.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-        ));
-
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.ux.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].ux.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-        ));
-
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.uy.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].uy.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-        ));
-
-        checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.uz.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].uz.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-        ));
-
-        #ifdef SECOND_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.g.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].g.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //SECOND_DIST
-        #ifdef LAMBDA_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.lambda.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].lambda.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //LAMBDA_DIST
-        #ifdef A_XX_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Axx.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].Axx.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_XX_DIST
-        #ifdef A_XY_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Axy.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].Axy.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_XY_DIST
-        #ifdef A_XZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Axz.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].Axz.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_XZ_DIST
-        #ifdef A_YY_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Ayy.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].Ayy.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_YY_DIST
-        #ifdef A_YZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Ayz.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].Ayz.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.Azz.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].Azz.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #endif //A_ZZ_DIST
-
-        #ifdef PHI_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.phi.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].phi.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.nx.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].nx.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.ny.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].ny.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            dstIface.nz.auxZ_0, GPUS_TO_USE[g],
-            allDevices[gNext].macroInterfaceGPU[gNext].nz.Z_0, GPUS_TO_USE[gNext],
-            MacroHaloSize, streamLBM
-            ));
-        #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-                checkCudaErrors(cudaMemcpyPeerAsync(
-                dstIface.mu.auxZ_0, GPUS_TO_USE[g],
-                allDevices[gNext].macroInterfaceGPU[gNext].mu.Z_0, GPUS_TO_USE[gNext],
-                MacroHaloSize, streamLBM
-                ));
-        #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-        #endif //PHI_DIST
+        #define SEND_MACRO_BOTTOM(field, moment, ...) checkCudaErrors(cudaMemcpyPeerAsync(dstIface.field.auxZ_0, GPUS_TO_USE[g], allDevices[gNext].macroInterfaceGPU[gNext].field.Z_0, GPUS_TO_USE[gNext], MacroHaloSize, streamLBM));
+        MACRO_HALO_FIELDS(SEND_MACRO_BOTTOM)
+        #undef SEND_MACRO_BOTTOM
     }
 
     /* -------------- Send the current GPU's Z_1 top to the nearest GPU's Z_1 base   ------------- */
@@ -1290,77 +835,9 @@ typedef struct deviceField{
             auto& scalarDstIface = stepParity ? allDevices[gNext].ghostInterface[gNext] : allDevices[gNext].ghostInterfaceCopy[gNext];
         #endif // defined(SECOND_DIST) || defined(PHI_DIST) || defined(LAMBDA_DIST) ||
 
-        #ifdef SECOND_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.gAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].g.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //SECOND_DIST
-
-        #ifdef PHI_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.phiAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].phi.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //PHI_DIST
-
-        #ifdef LAMBDA_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.lambdaAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].lambda.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //LAMBDA_DIST
-
-        #ifdef A_XX_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AxxAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].Axx.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_XX_DIST
-
-        #ifdef A_XY_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AxyAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].Axy.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_XY_DIST
-
-        #ifdef A_XZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AxzAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].Axz.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_XZ_DIST
-
-        #ifdef A_YY_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AyyAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].Ayy.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_YY_DIST
-
-        #ifdef A_YZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AyzAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].Ayz.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_YZ_DIST
-
-        #ifdef A_ZZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AzzAux.Z_1, GPUS_TO_USE[gNext],
-            allDevices[g].ghostInterface[g].Azz.Z_1 + scalarTopOffset, GPUS_TO_USE[g],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_ZZ_DIST
+        #define SEND_FIELD_TOP(field, moment, ...) checkCudaErrors(cudaMemcpyPeerAsync(scalarDstIface.field##Aux.Z_1, GPUS_TO_USE[gNext], allDevices[g].ghostInterface[g].field.Z_1 + scalarTopOffset, GPUS_TO_USE[g], scalarHaloSize, streamLBM));
+        TRANSPORTED_FIELDS(SEND_FIELD_TOP)
+        #undef SEND_FIELD_TOP
     }
 
     /* -------------- Receives the Z_0 base of the next GPU and adds it to the Z_0 top of the current GPU  ------------- */
@@ -1395,77 +872,9 @@ typedef struct deviceField{
             auto& scalarDstIface = stepParity ? allDevices[g].ghostInterface[g] : allDevices[g].ghostInterfaceCopy[g];
         #endif // defined(SECOND_DIST) || defined(PHI_DIST) || defined(LAMBDA_DIST) ||
 
-        #ifdef SECOND_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.gAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].g.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //SECOND_DIST
-
-        #ifdef PHI_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.phiAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].phi.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //PHI_DIST
-
-        #ifdef LAMBDA_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.lambdaAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].lambda.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //LAMBDA_DIST
-
-        #ifdef A_XX_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AxxAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].Axx.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_XX_DIST
-
-        #ifdef A_XY_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AxyAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].Axy.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_XY_DIST
-
-        #ifdef A_XZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AxzAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].Axz.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_XZ_DIST
-
-        #ifdef A_YY_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AyyAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].Ayy.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_YY_DIST
-
-        #ifdef A_YZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AyzAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].Ayz.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_YZ_DIST
-
-        #ifdef A_ZZ_DIST
-            checkCudaErrors(cudaMemcpyPeerAsync(
-            scalarDstIface.AzzAux.Z_0, GPUS_TO_USE[g],
-            allDevices[gNext].ghostInterface[gNext].Azz.Z_0, GPUS_TO_USE[gNext],
-            scalarHaloSize, streamLBM
-            ));
-        #endif //A_ZZ_DIST
+        #define SEND_FIELD_BOTTOM(field, moment, ...) checkCudaErrors(cudaMemcpyPeerAsync(scalarDstIface.field##Aux.Z_0, GPUS_TO_USE[g], allDevices[gNext].ghostInterface[gNext].field.Z_0, GPUS_TO_USE[gNext], scalarHaloSize, streamLBM));
+        TRANSPORTED_FIELDS(SEND_FIELD_BOTTOM)
+        #undef SEND_FIELD_BOTTOM
     }
 
     #ifdef PHI_DIST
@@ -1537,33 +946,9 @@ typedef struct deviceField{
     void interfaceCudaMemcpyDeviceField(bool ghost, int g){
         // AA layout: always copy from ghost (single buffer)
         interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].h_pop, ghostInterface[g].pop, cudaMemcpyDeviceToHost, QF, g);
-        #ifdef SECOND_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_g,ghostInterface[g].g,cudaMemcpyDeviceToHost,GF, g);
-        #endif //SECOND_DIST
-        #ifdef PHI_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_phi,ghostInterface[g].phi,cudaMemcpyDeviceToHost,GF, g);
-        #endif //PHI_DIST
-        #ifdef LAMBDA_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_lambda,ghostInterface[g].lambda,cudaMemcpyDeviceToHost,GF, g);
-        #endif //LAMBDA_DIST
-        #ifdef A_XX_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_Axx,ghostInterface[g].Axx,cudaMemcpyDeviceToHost,GF, g);
-        #endif //A_XX_DIST
-        #ifdef A_XY_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_Axy,ghostInterface[g].Axy,cudaMemcpyDeviceToHost,GF, g);
-        #endif //A_XX_DIST
-        #ifdef A_XZ_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_Axz,ghostInterface[g].Axz,cudaMemcpyDeviceToHost,GF, g);
-        #endif //A_XZ_DIST
-        #ifdef A_YY_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_Ayy,ghostInterface[g].Ayy,cudaMemcpyDeviceToHost,GF, g);
-        #endif //A_YY_DIST
-        #ifdef A_YZ_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_Ayz,ghostInterface[g].Ayz,cudaMemcpyDeviceToHost,GF, g);
-        #endif //A_YZ_DIST
-        #ifdef A_ZZ_DIST
-            interfaceCudaMemcpy(ghostInterface[g],ghostInterface[g].h_Azz,ghostInterface[g].Azz,cudaMemcpyDeviceToHost,GF, g);
-        #endif //A_ZZ_DIST
+        #define COPY_FIELD_TO_HOST(field, moment, ...) interfaceCudaMemcpy(ghostInterface[g], ghostInterface[g].h_##field, ghostInterface[g].field, cudaMemcpyDeviceToHost, GF, g);
+        TRANSPORTED_FIELDS(COPY_FIELD_TO_HOST)
+        #undef COPY_FIELD_TO_HOST
     }
 
     /** @brief Captures GPU @p g populations into canonical checkpoint order. */

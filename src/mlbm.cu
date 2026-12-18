@@ -22,15 +22,11 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
         const ghostFacePtrs ghostInterfaceCopy = params.popCopy;
         const ghostFacePtrs storeGhostInterface = params.pop;
     #endif // STREAMING_AB
-    const gpuDirection macroInterfaceGPUrho = params.rho_macro;
-    const gpuDirection macroInterfaceGPUux = params.ux_macro;
-    const gpuDirection macroInterfaceGPUuy = params.uy_macro;
-    const gpuDirection macroInterfaceGPUuz = params.uz_macro;
-
-    const gpuDirection macroInterfaceGPUrhoCopy = params.rho_macroCopy;
-    const gpuDirection macroInterfaceGPUuxCopy = params.ux_macroCopy;
-    const gpuDirection macroInterfaceGPUuyCopy = params.uy_macroCopy;
-    const gpuDirection macroInterfaceGPUuzCopy = params.uz_macroCopy;
+    #define UNPACK_MACRO_HALO(field, moment, ...) \
+        const gpuDirection macroInterfaceGPU##field = params.field##_macro; \
+        const gpuDirection macroInterfaceGPU##field##Copy = params.field##_macroCopy;
+    MACRO_HALO_FIELDS(UNPACK_MACRO_HALO)
+    #undef UNPACK_MACRO_HALO
 
     unsigned int step = params.step;
     bool save = params.save;
@@ -40,46 +36,20 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
     #ifdef SECOND_DIST
         const ghostFacePtrs ghostInterfaceG = params.g;
         const ghostFacePtrs ghostInterfaceGCopy = params.gCopy;
-        const gpuDirection macroInterfaceGPUg = params.g_macro;
-        const gpuDirection macroInterfaceGPUgCopy = params.g_macroCopy;
     #endif //SECOND_DIST
-
-    #ifdef A_XX_DIST
-        const ghostFacePtrs ghostInterfaceAxx = params.Axx;
-        const ghostFacePtrs ghostInterfaceAxxCopy = params.AxxCopy;
-        const gpuDirection macroInterfaceGPUAxx = params.Axx_macro;
-        const gpuDirection macroInterfaceGPUAxxCopy = params.Axx_macroCopy;
-    #endif //A_XX_DIST
-    #ifdef A_XY_DIST
-        const ghostFacePtrs ghostInterfaceAxy = params.Axy;
-        const ghostFacePtrs ghostInterfaceAxyCopy = params.AxyCopy;
-        const gpuDirection macroInterfaceGPUAxy = params.Axy_macro;
-        const gpuDirection macroInterfaceGPUAxyCopy = params.Axy_macroCopy;
-    #endif //A_XY_DIST
-    #ifdef A_XZ_DIST
-        const ghostFacePtrs ghostInterfaceAxz = params.Axz;
-        const ghostFacePtrs ghostInterfaceAxzCopy = params.AxzCopy;
-        const gpuDirection macroInterfaceGPUAxz = params.Axz_macro;
-        const gpuDirection macroInterfaceGPUAxzCopy = params.Axz_macroCopy;
-    #endif //A_XZ_DIST
-    #ifdef A_YY_DIST
-        const ghostFacePtrs ghostInterfaceAyy = params.Ayy;
-        const ghostFacePtrs ghostInterfaceAyyCopy = params.AyyCopy;
-        const gpuDirection macroInterfaceGPUAyy = params.Ayy_macro;
-        const gpuDirection macroInterfaceGPUAyyCopy = params.Ayy_macroCopy;
-    #endif //A_YY_DIST
-    #ifdef A_YZ_DIST
-        const ghostFacePtrs ghostInterfaceAyz = params.Ayz;
-        const ghostFacePtrs ghostInterfaceAyzCopy = params.AyzCopy;
-        const gpuDirection macroInterfaceGPUAyz = params.Ayz_macro;
-        const gpuDirection macroInterfaceGPUAyzCopy = params.Ayz_macroCopy;
-    #endif //A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        const ghostFacePtrs ghostInterfaceAzz = params.Azz;
-        const ghostFacePtrs ghostInterfaceAzzCopy = params.AzzCopy;
-        const gpuDirection macroInterfaceGPUAzz = params.Azz_macro;
-        const gpuDirection macroInterfaceGPUAzzCopy = params.Azz_macroCopy;
-    #endif //A_ZZ_DIST
+    #ifdef PHI_DIST
+        const ghostFacePtrs ghostInterfacePhi = params.phi;
+        const ghostFacePtrs ghostInterfacePhiCopy = params.phiCopy;
+    #endif // PHI_DIST
+    #ifdef LAMBDA_DIST
+        const ghostFacePtrs ghostInterfaceLambda = params.lambda;
+        const ghostFacePtrs ghostInterfaceLambdaCopy = params.lambdaCopy;
+    #endif //LAMBDA_DIST
+    #define UNPACK_CONFORMATION_FACES(field, moment, ...) \
+        const ghostFacePtrs ghostInterface##field = params.field; \
+        const ghostFacePtrs ghostInterface##field##Copy = params.field##Copy;
+    CONFORMATION_FIELDS(UNPACK_CONFORMATION_FACES)
+    #undef UNPACK_CONFORMATION_FACES
 
     #ifdef GRADIENT_FACE_HALO
         const GradientHaloPtrs gradientHalo = params.gradientHalo;
@@ -88,13 +58,6 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
     #ifdef CONFORMATION_PHYSICAL_A_HALO
         const PolymerStressHaloPtrs polymerStressHalo = params.polymerStressHalo;
     #endif // CONFORMATION_PHYSICAL_A_HALO
-
-    #ifdef LAMBDA_DIST
-        const ghostFacePtrs ghostInterfaceLambda = params.lambda;
-        const ghostFacePtrs ghostInterfaceLambdaCopy = params.lambdaCopy;
-        const gpuDirection macroInterfaceGPUlambda = params.lambda_macro;
-        const gpuDirection macroInterfaceGPUlambdaCopy = params.lambda_macroCopy;
-    #endif //LAMBDA_DIST
 
     #ifdef DENSITY_CORRECTION
         dfloat* d_mean_rho = params.d_mean_rho;
@@ -150,23 +113,6 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
         const fluidPhaseProps phasePropsA = params.phasePropsA;
     #ifdef PHI_DIST
             const fluidPhaseProps phasePropsB = params.phasePropsB;
-            const ghostFacePtrs ghostInterfacePhi = params.phi;
-            const ghostFacePtrs ghostInterfacePhiCopy = params.phiCopy;
-            const gpuDirection macroInterfaceGPUphi = params.phi_macro;
-            const gpuDirection macroInterfaceGPUnx = params.nx_macro;
-            const gpuDirection macroInterfaceGPUny = params.ny_macro;
-            const gpuDirection macroInterfaceGPUnz = params.nz_macro;
-    #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-                const gpuDirection macroInterfaceGPUmu = params.mu_macro;
-    #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-
-            const gpuDirection macroInterfaceGPUphiCopy = params.phi_macroCopy;
-            const gpuDirection macroInterfaceGPUnxCopy = params.nx_macroCopy;
-            const gpuDirection macroInterfaceGPUnyCopy = params.ny_macroCopy;
-            const gpuDirection macroInterfaceGPUnzCopy = params.nz_macroCopy;
-    #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-                const gpuDirection macroInterfaceGPUmuCopy = params.mu_macroCopy;
-    #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
     #endif // PHI_DIST
     #endif //NON_NEWTONIAN_FLUID || CONFORMATION_TENSOR
 
@@ -378,24 +324,9 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
 
 
     #ifdef CONFORMATION_TENSOR
-    #ifdef A_XX_DIST
-            dfloat AxxVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-    #endif //A_XX_DIST
-    #ifdef A_XY_DIST
-            dfloat AxyVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-    #endif //A_XY_DIST
-    #ifdef A_XZ_DIST
-            dfloat AxzVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-    #endif //A_XZ_DIST
-    #ifdef A_YY_DIST
-            dfloat AyyVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-    #endif //A_YY_DIST
-    #ifdef A_YZ_DIST
-            dfloat AyzVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-    #endif //A_YZ_DIST
-    #ifdef A_ZZ_DIST
-            dfloat AzzVar = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-    #endif //A_ZZ_DIST
+        #define LOAD_CONFORMATION_VALUE(field, moment, ...) dfloat field##Var = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, moment, blockIdx.x, blockIdx.y, blockIdx.z)];
+        CONFORMATION_FIELDS(LOAD_CONFORMATION_VALUE)
+        #undef LOAD_CONFORMATION_VALUE
 
     #if !defined(CONFORMATION_DIRECT_STRESS_HALO) && defined(COMPUTE_CONF_GRADIENT_FINITE_DIFFERENCE)
             #include "fragments/conformationTransport/stored_tensor_gradient.inc"
@@ -653,396 +584,9 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
                 lambda_qz_t30 = F_M_I_SCALE*((gNode[5] - gNode[6] + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]));
                 }
     #endif //LAMBDA_DIST
-    #ifdef A_XX_DIST
-            dfloat Axx_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axx_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axx_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-
-            #include COLREC_AXX_RECONSTRUCTION
-
-            activeBarrier.arrive_and_wait();
-
-            #include "fragments/convection_diffusion_streaming.inc"
-            /* load pop from global in cover nodes */
-            {
-                #include "fragments/conformationTransport/popLoad_Axx.inc"
-                }
-
-            if(nodeType != BULK){
-                 #include CASE_AXX_BC_DEF
-                }else{
-                AxxVar = gNode[0] + gNode[1] + gNode[2] + gNode[3] + gNode[4] + gNode[5] + gNode[6]
-        #ifdef D3G19
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-                    + gNode[19] + gNode[20] + gNode[21] + gNode[22] + gNode[23] + gNode[24] + gNode[25] + gNode[26]
-        #endif // D3G27
-                ;
-                AxxVar = AxxVar + Gxx;
-
-                Axx_qx_t30 = (gNode[1] - gNode[2]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] + gNode[23] - gNode[24] - gNode[25] + gNode[26]
-        #endif // D3G27
-                );
-                Axx_qy_t30 = (gNode[3] - gNode[4]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] - gNode[23] + gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                Axx_qz_t30 = (gNode[5] - gNode[6]
-        #ifdef D3G19
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-                    + gNode[19] - gNode[20] - gNode[21] + gNode[22] + gNode[23] - gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                }
-
-            Axx_qx_t30 = F_M_I_SCALE * Axx_qx_t30;
-            Axx_qy_t30 = F_M_I_SCALE * Axx_qy_t30;
-            Axx_qz_t30 = F_M_I_SCALE * Axx_qz_t30;
-
-            #include COLREC_AXX_COLLISION
-
-    #endif //A_XX_DIST
-    #ifdef A_XY_DIST
-                        dfloat Axy_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axy_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axy_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-
-            #include COLREC_AXY_RECONSTRUCTION
-
-            activeBarrier.arrive_and_wait();
-
-            #include "fragments/convection_diffusion_streaming.inc"
-            /* load pop from global in cover nodes */
-            {
-                #include "fragments/conformationTransport/popLoad_Axy.inc"
-                }
-
-            if(nodeType != BULK){
-                 #include CASE_AXY_BC_DEF
-                }else{
-                AxyVar = gNode[0] + gNode[1] + gNode[2] + gNode[3] + gNode[4] + gNode[5] + gNode[6]
-        #ifdef D3G19
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-                    + gNode[19] + gNode[20] + gNode[21] + gNode[22] + gNode[23] + gNode[24] + gNode[25] + gNode[26]
-        #endif // D3G27
-                ;
-                AxyVar = AxyVar + Gxy;
-
-                Axy_qx_t30 = (gNode[1] - gNode[2]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] + gNode[23] - gNode[24] - gNode[25] + gNode[26]
-        #endif // D3G27
-                );
-                Axy_qy_t30 = (gNode[3] - gNode[4]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] - gNode[23] + gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                Axy_qz_t30 = (gNode[5] - gNode[6]
-        #ifdef D3G19
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-                    + gNode[19] - gNode[20] - gNode[21] + gNode[22] + gNode[23] - gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                }
-
-            Axy_qx_t30 = F_M_I_SCALE * Axy_qx_t30;
-            Axy_qy_t30 = F_M_I_SCALE * Axy_qy_t30;
-            Axy_qz_t30 = F_M_I_SCALE * Axy_qz_t30;
-
-            #include COLREC_AXY_COLLISION
-
-    #endif //A_XY_DIST
-    #ifdef A_XZ_DIST
-            dfloat Axz_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axz_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Axz_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-
-            #include COLREC_AXZ_RECONSTRUCTION
-
-            activeBarrier.arrive_and_wait();
-
-            #include "fragments/convection_diffusion_streaming.inc"
-            /* load pop from global in cover nodes */
-            {
-                #include "fragments/conformationTransport/popLoad_Axz.inc"
-                }
-
-            if(nodeType != BULK){
-                 #include CASE_AXZ_BC_DEF
-                }else{
-                AxzVar = gNode[0] + gNode[1] + gNode[2] + gNode[3] + gNode[4] + gNode[5] + gNode[6]
-        #ifdef D3G19
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-                    + gNode[19] + gNode[20] + gNode[21] + gNode[22] + gNode[23] + gNode[24] + gNode[25] + gNode[26]
-        #endif // D3G27
-                ;
-                AxzVar = AxzVar + Gxz;
-
-                Axz_qx_t30 = (gNode[1] - gNode[2]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] + gNode[23] - gNode[24] - gNode[25] + gNode[26]
-        #endif // D3G27
-                );
-                Axz_qy_t30 = (gNode[3] - gNode[4]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] - gNode[23] + gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                Axz_qz_t30 = (gNode[5] - gNode[6]
-        #ifdef D3G19
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-                    + gNode[19] - gNode[20] - gNode[21] + gNode[22] + gNode[23] - gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                }
-
-            Axz_qx_t30 = F_M_I_SCALE * Axz_qx_t30;
-            Axz_qy_t30 = F_M_I_SCALE * Axz_qy_t30;
-            Axz_qz_t30 = F_M_I_SCALE * Axz_qz_t30;
-
-            #include COLREC_AXZ_COLLISION
-
-    #endif //A_XZ_DIST
-    #ifdef A_YY_DIST
-                      dfloat Ayy_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Ayy_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Ayy_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-
-            #include COLREC_AYY_RECONSTRUCTION
-
-            activeBarrier.arrive_and_wait();
-
-            #include "fragments/convection_diffusion_streaming.inc"
-            /* load pop from global in cover nodes */
-            {
-                #include "fragments/conformationTransport/popLoad_Ayy.inc"
-                }
-
-            if(nodeType != BULK){
-                 #include CASE_AYY_BC_DEF
-                }else{
-                AyyVar = gNode[0] + gNode[1] + gNode[2] + gNode[3] + gNode[4] + gNode[5] + gNode[6]
-        #ifdef D3G19
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-                    + gNode[19] + gNode[20] + gNode[21] + gNode[22] + gNode[23] + gNode[24] + gNode[25] + gNode[26]
-        #endif // D3G27
-                ;
-                AyyVar = AyyVar + Gyy;
-
-                Ayy_qx_t30 = (gNode[1] - gNode[2]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] + gNode[23] - gNode[24] - gNode[25] + gNode[26]
-        #endif // D3G27
-                );
-                Ayy_qy_t30 = (gNode[3] - gNode[4]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] - gNode[23] + gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                Ayy_qz_t30 = (gNode[5] - gNode[6]
-        #ifdef D3G19
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-                    + gNode[19] - gNode[20] - gNode[21] + gNode[22] + gNode[23] - gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                }
-
-            Ayy_qx_t30 = F_M_I_SCALE * Ayy_qx_t30;
-            Ayy_qy_t30 = F_M_I_SCALE * Ayy_qy_t30;
-            Ayy_qz_t30 = F_M_I_SCALE * Ayy_qz_t30;
-
-            #include COLREC_AYY_COLLISION
-
-    #endif //A_YY_DIST
-    #ifdef A_YZ_DIST
-            dfloat Ayz_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Ayz_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Ayz_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-
-            #include COLREC_AYZ_RECONSTRUCTION
-
-            activeBarrier.arrive_and_wait();
-
-            #include "fragments/convection_diffusion_streaming.inc"
-            /* load pop from global in cover nodes */
-            {
-                #include "fragments/conformationTransport/popLoad_Ayz.inc"
-                }
-
-            if(nodeType != BULK){
-                 #include CASE_AYZ_BC_DEF
-                }else{
-                AyzVar = gNode[0] + gNode[1] + gNode[2] + gNode[3] + gNode[4] + gNode[5] + gNode[6]
-        #ifdef D3G19
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-                    + gNode[19] + gNode[20] + gNode[21] + gNode[22] + gNode[23] + gNode[24] + gNode[25] + gNode[26]
-        #endif // D3G27
-                ;
-                AyzVar = AyzVar + Gyz;
-
-                Ayz_qx_t30 = (gNode[1] - gNode[2]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] + gNode[23] - gNode[24] - gNode[25] + gNode[26]
-        #endif // D3G27
-                );
-                Ayz_qy_t30 = (gNode[3] - gNode[4]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] - gNode[23] + gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                Ayz_qz_t30 = (gNode[5] - gNode[6]
-        #ifdef D3G19
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-                    + gNode[19] - gNode[20] - gNode[21] + gNode[22] + gNode[23] - gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                }
-
-            Ayz_qx_t30 = F_M_I_SCALE * Ayz_qx_t30;
-            Ayz_qy_t30 = F_M_I_SCALE * Ayz_qy_t30;
-            Ayz_qz_t30 = F_M_I_SCALE * Ayz_qz_t30;
-
-            #include COLREC_AYZ_COLLISION
-
-    #endif //A_YZ_DIST
-    #ifdef A_ZZ_DIST
-            dfloat Azz_qx_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Azz_qy_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-            dfloat Azz_qz_t30 = fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)];
-
-            #include COLREC_AZZ_RECONSTRUCTION
-
-            activeBarrier.arrive_and_wait();
-
-            #include "fragments/convection_diffusion_streaming.inc"
-            /* load pop from global in cover nodes */
-            {
-                #include "fragments/conformationTransport/popLoad_Azz.inc"
-                }
-
-            if(nodeType != BULK){
-                 #include CASE_AZZ_BC_DEF
-                }else{
-                AzzVar = gNode[0] + gNode[1] + gNode[2] + gNode[3] + gNode[4] + gNode[5] + gNode[6]
-        #ifdef D3G19
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] + gNode[8] + gNode[9] + gNode[10] + gNode[11] + gNode[12] + gNode[13] + gNode[14] + gNode[15] + gNode[16] + gNode[17] + gNode[18]
-                    + gNode[19] + gNode[20] + gNode[21] + gNode[22] + gNode[23] + gNode[24] + gNode[25] + gNode[26]
-        #endif // D3G27
-                ;
-                AzzVar = AzzVar + Gzz;
-
-                Azz_qx_t30 = (gNode[1] - gNode[2]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[ 9] - gNode[10] + gNode[13] - gNode[14] + gNode[15] - gNode[16]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] + gNode[23] - gNode[24] - gNode[25] + gNode[26]
-        #endif // D3G27
-                );
-                Azz_qy_t30 = (gNode[3] - gNode[4]
-        #ifdef D3G19
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[7] - gNode[ 8] + gNode[11] - gNode[12] + gNode[14] - gNode[13] + gNode[17] - gNode[18]
-                    + gNode[19] - gNode[20] + gNode[21] - gNode[22] - gNode[23] + gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                Azz_qz_t30 = (gNode[5] - gNode[6]
-        #ifdef D3G19
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-        #endif // D3G19
-        #ifdef D3G27
-                    + gNode[9] - gNode[10] + gNode[11] - gNode[12] + gNode[16] - gNode[15] + gNode[18] - gNode[17]
-                    + gNode[19] - gNode[20] - gNode[21] + gNode[22] + gNode[23] - gNode[24] + gNode[25] - gNode[26]
-        #endif // D3G27
-                );
-                }
-
-            Azz_qx_t30 = F_M_I_SCALE * Azz_qx_t30;
-            Azz_qy_t30 = F_M_I_SCALE * Azz_qy_t30;
-            Azz_qz_t30 = F_M_I_SCALE * Azz_qz_t30;
-
-            #include COLREC_AZZ_COLLISION
-
-    #endif //A_ZZ_DIST
+    #define CONF_FRAGMENT "fragments/conformationTransport/component_transport.inc"
+    #include "fragments/conformationTransport/each_component.inc"
+    #undef CONF_FRAGMENT
 
         // The populations below reuse s_pop. Wait until every lane has pulled
         // the last scalar distribution from it.
@@ -1378,84 +922,9 @@ __global__ void gpuMomCollisionStream(DeviceKernelParams params)
             fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, M4_LZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = lambda_qz_t30;
 
     #endif //LAMBDA_DIST
-    #ifdef A_XX_DIST
-
-            #include COLREC_AXX_RECONSTRUCTION
-
-            {
-                #include "fragments/conformationTransport/popSave_Axx.inc"
-                }
-
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = AxxVar;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axx_qx_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axx_qy_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XX_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axx_qz_t30;
-    #endif //A_XX_DIST
-    #ifdef A_XY_DIST
-
-            #include COLREC_AXY_RECONSTRUCTION
-
-            {
-                #include "fragments/conformationTransport/popSave_Axy.inc"
-                }
-
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = AxyVar;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axy_qx_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axy_qy_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XY_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axy_qz_t30;
-    #endif //A_XY_DIST
-    #ifdef A_XZ_DIST
-
-            #include COLREC_AXZ_RECONSTRUCTION
-
-            {
-                #include "fragments/conformationTransport/popSave_Axz.inc"
-                }
-
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = AxzVar;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axz_qx_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axz_qy_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_XZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Axz_qz_t30;
-    #endif //A_XZ_DIST
-    #ifdef A_YY_DIST
-
-            #include COLREC_AYY_RECONSTRUCTION
-
-            {
-                #include "fragments/conformationTransport/popSave_Ayy.inc"
-                }
-
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = AyyVar;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Ayy_qx_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Ayy_qy_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YY_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Ayy_qz_t30;
-    #endif //A_YY_DIST
-    #ifdef A_YZ_DIST
-
-            #include COLREC_AYZ_RECONSTRUCTION
-
-            {
-                #include "fragments/conformationTransport/popSave_Ayz.inc"
-                }
-
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = AyzVar;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Ayz_qx_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Ayz_qy_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_YZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Ayz_qz_t30;
-    #endif //A_YZ_DIST
-    #ifdef A_ZZ_DIST
-
-            #include COLREC_AZZ_RECONSTRUCTION
-
-            {
-                #include "fragments/conformationTransport/popSave_Azz.inc"
-                }
-
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_C_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = AzzVar;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CX_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Azz_qx_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CY_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Azz_qy_t30;
-            fMom[idxMom(threadIdx.x, threadIdx.y, threadIdx.z, A_ZZ_CZ_INDEX, blockIdx.x, blockIdx.y, blockIdx.z)] = Azz_qz_t30;
-    #endif //A_ZZ_DIST
+    #define CONF_FRAGMENT "fragments/conformationTransport/component_store.inc"
+    #include "fragments/conformationTransport/each_component.inc"
+    #undef CONF_FRAGMENT
     #endif //CONVECTION_DIFFUSION_TRANSPORT
 
     #include "fragments/popSave.inc"
@@ -1499,43 +968,9 @@ __global__ void gpuPackMacroHalos(const dfloat *fMom,
         const size_t index = idxMom(x % BLOCK_NX, y % BLOCK_NY, z % BLOCK_NZ, moment, x / BLOCK_NX, y / BLOCK_NY, z / BLOCK_NZ);
         face[planeIdx] = loadMoment(fMom, index, moment);
     };
-    pack(halos.rho, M_RHO_INDEX);
-    pack(halos.ux, M_UX_INDEX);
-    pack(halos.uy, M_UY_INDEX);
-    pack(halos.uz, M_UZ_INDEX);
-    #ifdef SECOND_DIST
-        pack(halos.g, M2_C_INDEX);
-    #endif // SECOND_DIST
-    #ifdef LAMBDA_DIST
-        pack(halos.lambda, M4_LAMBDA_INDEX);
-    #endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-        pack(halos.Axx, A_XX_C_INDEX);
-    #endif // A_XX_DIST
-    #ifdef A_XY_DIST
-        pack(halos.Axy, A_XY_C_INDEX);
-    #endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-        pack(halos.Axz, A_XZ_C_INDEX);
-    #endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-        pack(halos.Ayy, A_YY_C_INDEX);
-    #endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-        pack(halos.Ayz, A_YZ_C_INDEX);
-    #endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        pack(halos.Azz, A_ZZ_C_INDEX);
-    #endif // A_ZZ_DIST
-    #ifdef PHI_DIST
-        pack(halos.phi, M3_PHI_INDEX);
-        pack(halos.nx, M3_NX_INDEX);
-        pack(halos.ny, M3_NY_INDEX);
-        pack(halos.nz, M3_NZ_INDEX);
-    #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-            pack(halos.mu, M3_MU_INDEX);
-    #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-    #endif // PHI_DIST
+    #define PACK_MACRO_HALO(field, moment, ...) pack(halos.field, moment);
+    MACRO_HALO_FIELDS(PACK_MACRO_HALO)
+    #undef PACK_MACRO_HALO
 }
 
 // ============================================================================

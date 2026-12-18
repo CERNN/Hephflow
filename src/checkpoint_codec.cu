@@ -234,90 +234,9 @@ __global__ void gpuPackCanonicalCheckpointPopulations(
 
     #endif // LAMBDA_DIST
 
-    #define LOAD_CHECKPOINT_CONFORMATION(field, prefix) \
-        dfloat field##Var = CHECKPOINT_FIELD_MOMENT(prefix##_C_INDEX); \
-        dfloat field##_qx_t30 = CHECKPOINT_FIELD_MOMENT(prefix##_CX_INDEX); \
-        dfloat field##_qy_t30 = CHECKPOINT_FIELD_MOMENT(prefix##_CY_INDEX); \
-        dfloat field##_qz_t30 = CHECKPOINT_FIELD_MOMENT(prefix##_CZ_INDEX);
-    #ifdef A_XX_DIST
-            LOAD_CHECKPOINT_CONFORMATION(Axx, A_XX)
-            #include COLREC_AXX_RECONSTRUCTION
-            #include "fragments/checkpoint_scalar_shared_pull.inc"
-            {
-                const ghostFacePtrs ghostInterfaceAxx = checkpointFacePtrs(allInterfaces.Axx, allInterfaces.AxxAux);
-                const ghostFacePtrs ghostInterfaceAxxCopy = checkpointFacePtrs(allInterfacesCopy.Axx, allInterfacesCopy.AxxAux);
-                #include "fragments/conformationTransport/popLoad_Axx.inc"
-            }
-
-            for (int q = 0; q < GQ; ++q) output.Axx[node * GQ + q] = gNode[q];
-
-    #endif // A_XX_DIST
-    #ifdef A_XY_DIST
-            LOAD_CHECKPOINT_CONFORMATION(Axy, A_XY)
-            #include COLREC_AXY_RECONSTRUCTION
-            #include "fragments/checkpoint_scalar_shared_pull.inc"
-            {
-                const ghostFacePtrs ghostInterfaceAxy = checkpointFacePtrs(allInterfaces.Axy, allInterfaces.AxyAux);
-                const ghostFacePtrs ghostInterfaceAxyCopy = checkpointFacePtrs(allInterfacesCopy.Axy, allInterfacesCopy.AxyAux);
-                #include "fragments/conformationTransport/popLoad_Axy.inc"
-            }
-
-            for (int q = 0; q < GQ; ++q) output.Axy[node * GQ + q] = gNode[q];
-
-    #endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-            LOAD_CHECKPOINT_CONFORMATION(Axz, A_XZ)
-            #include COLREC_AXZ_RECONSTRUCTION
-            #include "fragments/checkpoint_scalar_shared_pull.inc"
-            {
-                const ghostFacePtrs ghostInterfaceAxz = checkpointFacePtrs(allInterfaces.Axz, allInterfaces.AxzAux);
-                const ghostFacePtrs ghostInterfaceAxzCopy = checkpointFacePtrs(allInterfacesCopy.Axz, allInterfacesCopy.AxzAux);
-                #include "fragments/conformationTransport/popLoad_Axz.inc"
-            }
-
-            for (int q = 0; q < GQ; ++q) output.Axz[node * GQ + q] = gNode[q];
-
-    #endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-            LOAD_CHECKPOINT_CONFORMATION(Ayy, A_YY)
-            #include COLREC_AYY_RECONSTRUCTION
-            #include "fragments/checkpoint_scalar_shared_pull.inc"
-            {
-                const ghostFacePtrs ghostInterfaceAyy = checkpointFacePtrs(allInterfaces.Ayy, allInterfaces.AyyAux);
-                const ghostFacePtrs ghostInterfaceAyyCopy = checkpointFacePtrs(allInterfacesCopy.Ayy, allInterfacesCopy.AyyAux);
-                #include "fragments/conformationTransport/popLoad_Ayy.inc"
-            }
-
-            for (int q = 0; q < GQ; ++q) output.Ayy[node * GQ + q] = gNode[q];
-
-    #endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-            LOAD_CHECKPOINT_CONFORMATION(Ayz, A_YZ)
-            #include COLREC_AYZ_RECONSTRUCTION
-            #include "fragments/checkpoint_scalar_shared_pull.inc"
-            {
-                const ghostFacePtrs ghostInterfaceAyz = checkpointFacePtrs(allInterfaces.Ayz, allInterfaces.AyzAux);
-                const ghostFacePtrs ghostInterfaceAyzCopy = checkpointFacePtrs(allInterfacesCopy.Ayz, allInterfacesCopy.AyzAux);
-                #include "fragments/conformationTransport/popLoad_Ayz.inc"
-            }
-
-            for (int q = 0; q < GQ; ++q) output.Ayz[node * GQ + q] = gNode[q];
-
-    #endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-            LOAD_CHECKPOINT_CONFORMATION(Azz, A_ZZ)
-            #include COLREC_AZZ_RECONSTRUCTION
-            #include "fragments/checkpoint_scalar_shared_pull.inc"
-            {
-                const ghostFacePtrs ghostInterfaceAzz = checkpointFacePtrs(allInterfaces.Azz, allInterfaces.AzzAux);
-                const ghostFacePtrs ghostInterfaceAzzCopy = checkpointFacePtrs(allInterfacesCopy.Azz, allInterfacesCopy.AzzAux);
-                #include "fragments/conformationTransport/popLoad_Azz.inc"
-            }
-
-            for (int q = 0; q < GQ; ++q) output.Azz[node * GQ + q] = gNode[q];
-
-    #endif // A_ZZ_DIST
-    #undef LOAD_CHECKPOINT_CONFORMATION
+    #define CONF_FRAGMENT "fragments/conformationTransport/component_checkpoint_decode.inc"
+    #include "fragments/conformationTransport/each_component.inc"
+    #undef CONF_FRAGMENT
     #undef CHECKPOINT_FIELD_MOMENT
     #endif // CONVECTION_DIFFUSION_TRANSPORT
 }
@@ -435,48 +354,9 @@ __global__ void gpuEncodeCanonicalCheckpointPopulations(
                 #include "fragments/lambdaTransport/lambda_popSave.inc"
             }
     #endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-            loadShiftedCanonicalScalar(input.Axx, gNode, x, y, zLocal);
-            {
-                const ghostFacePtrs ghostInterfaceAxx = checkpointFacePtrs(allInterfaces.Axx, allInterfaces.AxxAux);
-                #include "fragments/conformationTransport/popSave_Axx.inc"
-            }
-    #endif // A_XX_DIST
-    #ifdef A_XY_DIST
-            loadShiftedCanonicalScalar(input.Axy, gNode, x, y, zLocal);
-            {
-                const ghostFacePtrs ghostInterfaceAxy = checkpointFacePtrs(allInterfaces.Axy, allInterfaces.AxyAux);
-                #include "fragments/conformationTransport/popSave_Axy.inc"
-            }
-    #endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-            loadShiftedCanonicalScalar(input.Axz, gNode, x, y, zLocal);
-            {
-                const ghostFacePtrs ghostInterfaceAxz = checkpointFacePtrs(allInterfaces.Axz, allInterfaces.AxzAux);
-                #include "fragments/conformationTransport/popSave_Axz.inc"
-            }
-    #endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-            loadShiftedCanonicalScalar(input.Ayy, gNode, x, y, zLocal);
-            {
-                const ghostFacePtrs ghostInterfaceAyy = checkpointFacePtrs(allInterfaces.Ayy, allInterfaces.AyyAux);
-                #include "fragments/conformationTransport/popSave_Ayy.inc"
-            }
-    #endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-            loadShiftedCanonicalScalar(input.Ayz, gNode, x, y, zLocal);
-            {
-                const ghostFacePtrs ghostInterfaceAyz = checkpointFacePtrs(allInterfaces.Ayz, allInterfaces.AyzAux);
-                #include "fragments/conformationTransport/popSave_Ayz.inc"
-            }
-    #endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-            loadShiftedCanonicalScalar(input.Azz, gNode, x, y, zLocal);
-            {
-                const ghostFacePtrs ghostInterfaceAzz = checkpointFacePtrs(allInterfaces.Azz, allInterfaces.AzzAux);
-                #include "fragments/conformationTransport/popSave_Azz.inc"
-            }
-    #endif // A_ZZ_DIST
+    #define CONF_FRAGMENT "fragments/conformationTransport/component_checkpoint_encode.inc"
+    #include "fragments/conformationTransport/each_component.inc"
+    #undef CONF_FRAGMENT
     #endif // CONVECTION_DIFFUSION_TRANSPORT
 }
 
@@ -486,16 +366,16 @@ void allocateCanonicalDeviceBuffers(
     CanonicalPopulationDeviceBuffers& buffers, size_t nodes)
 {
     checkCudaErrors(cudaMalloc(&buffers.hydro, nodes * Q * sizeof(dfloat)));
-    #define ALLOCATE_CHECKPOINT_BUFFER(field, sectionId, featureBit) checkCudaErrors(cudaMalloc(&buffers.field, nodes * GQ * sizeof(dfloat)));
-    CHECKPOINT_SCALAR_FIELDS(ALLOCATE_CHECKPOINT_BUFFER)
+    #define ALLOCATE_CHECKPOINT_BUFFER(field, moment, sectionId, featureBit) checkCudaErrors(cudaMalloc(&buffers.field, nodes * GQ * sizeof(dfloat)));
+    TRANSPORTED_FIELDS(ALLOCATE_CHECKPOINT_BUFFER)
     #undef ALLOCATE_CHECKPOINT_BUFFER
 }
 
 void freeCanonicalDeviceBuffers(CanonicalPopulationDeviceBuffers& buffers)
 {
     checkCudaErrors(cudaFree(buffers.hydro));
-    #define FREE_CHECKPOINT_BUFFER(field, sectionId, featureBit) checkCudaErrors(cudaFree(buffers.field));
-    CHECKPOINT_SCALAR_FIELDS(FREE_CHECKPOINT_BUFFER)
+    #define FREE_CHECKPOINT_BUFFER(field, moment, sectionId, featureBit) checkCudaErrors(cudaFree(buffers.field));
+    TRANSPORTED_FIELDS(FREE_CHECKPOINT_BUFFER)
     #undef FREE_CHECKPOINT_BUFFER
 }
 
@@ -527,8 +407,8 @@ void CanonicalCheckpointHostState::resizeForGlobalDomain()
     // Allocate only the populations enabled by this build for the full domain.
     const size_t nodes = static_cast<size_t>(NX) * NY * NZ;
     hydro.resize(nodes * Q);
-    #define RESIZE_CHECKPOINT_VECTOR(field, sectionId, featureBit) field.resize(nodes * GQ);
-    CHECKPOINT_SCALAR_FIELDS(RESIZE_CHECKPOINT_VECTOR)
+    #define RESIZE_CHECKPOINT_VECTOR(field, moment, sectionId, featureBit) field.resize(nodes * GQ);
+    TRANSPORTED_FIELDS(RESIZE_CHECKPOINT_VECTOR)
     #undef RESIZE_CHECKPOINT_VECTOR
 }
 
@@ -557,8 +437,8 @@ __host__ void captureCanonicalCheckpointPopulations(
 
     copyDeviceSlabToGlobal(output.hydro, device.hydro, nodeOffset, localNodes, Q);
 
-    #define CAPTURE_CHECKPOINT_FIELD(field, sectionId, featureBit) copyDeviceSlabToGlobal(output.field, device.field, nodeOffset, localNodes, GQ);
-    CHECKPOINT_SCALAR_FIELDS(CAPTURE_CHECKPOINT_FIELD)
+    #define CAPTURE_CHECKPOINT_FIELD(field, moment, sectionId, featureBit) copyDeviceSlabToGlobal(output.field, device.field, nodeOffset, localNodes, GQ);
+    TRANSPORTED_FIELDS(CAPTURE_CHECKPOINT_FIELD)
     #undef CAPTURE_CHECKPOINT_FIELD
     freeCanonicalDeviceBuffers(device);
 }
@@ -573,8 +453,8 @@ __host__ void restoreCanonicalCheckpointPopulations(
     allocateCanonicalDeviceBuffers(device, extendedNodes);
     copyGlobalSlabWithPeriodicZHaloToDevice( device.hydro, input.hydro, layout, Q);
 
-    #define RESTORE_CHECKPOINT_FIELD(field, sectionId, featureBit) copyGlobalSlabWithPeriodicZHaloToDevice(device.field, input.field, layout, GQ);
-    CHECKPOINT_SCALAR_FIELDS(RESTORE_CHECKPOINT_FIELD)
+    #define RESTORE_CHECKPOINT_FIELD(field, moment, sectionId, featureBit) copyGlobalSlabWithPeriodicZHaloToDevice(device.field, input.field, layout, GQ);
+    TRANSPORTED_FIELDS(RESTORE_CHECKPOINT_FIELD)
     #undef RESTORE_CHECKPOINT_FIELD
     gpuEncodeCanonicalCheckpointPopulations<<<layout.fullGrid, threadBlock>>>( device, ghostInterface, layout.localNZ, layout.numBlocksZ, static_cast<int>(layout.zStart), completedStepParity);
     

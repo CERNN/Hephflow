@@ -12,6 +12,7 @@
 #define __GLOBAL_STRUCTS_H
 
 #include "var.h"
+#include "transportedFields.h"
 #include "include/errorDef.h"
 #include "include/interface.h"
 #include <atomic>
@@ -423,46 +424,9 @@ typedef struct ghostData {
 } GhostData;
 
 typedef struct macroInterfaceGPUData {
-    gpuDirection rho;
-    gpuDirection ux;
-    gpuDirection uy;
-    gpuDirection uz;
-
-    #ifdef SECOND_DIST
-        gpuDirection g;
-    #endif //SECOND_DIST
-
-    #ifdef PHI_DIST
-        gpuDirection phi;
-        gpuDirection nx;
-        gpuDirection ny;
-        gpuDirection nz;
-        #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-        gpuDirection mu;
-        #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-    #endif //PHI_DIST
-    #ifdef A_XX_DIST
-        gpuDirection Axx;
-    #endif //A_XX_DIST
-    #ifdef A_XY_DIST
-        gpuDirection Axy;
-    #endif //A_XY_DIST
-    #ifdef A_XZ_DIST
-        gpuDirection Axz;
-    #endif //A_XZ_DIST
-    #ifdef A_YY_DIST
-        gpuDirection Ayy;
-    #endif //A_YY_DIST
-    #ifdef A_YZ_DIST
-        gpuDirection Ayz;
-    #endif //A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        gpuDirection Azz;
-    #endif //A_ZZ_DIST
-    #ifdef LAMBDA_DIST
-        gpuDirection lambda;
-    #endif //LAMBDA_DIST
-
+    #define DECLARE_MACRO_HALO(field, moment, ...) gpuDirection field;
+    MACRO_HALO_FIELDS(DECLARE_MACRO_HALO)
+    #undef DECLARE_MACRO_HALO
 } macroInterfaceGPUData;
 
 typedef struct ghostInterfaceData  {
@@ -472,52 +436,10 @@ typedef struct ghostInterfaceData  {
     ghostData popAux;
     ghostData h_pop;
 
-    #ifdef SECOND_DIST
-        ghostData g;
-        ghostData gAux;
-        ghostData h_g;
-    #endif //SECOND_DIST
-    #ifdef PHI_DIST
-        ghostData phi;
-        ghostData phiAux;
-        ghostData h_phi;
-    #endif //PHI_DIST
-    #ifdef A_XX_DIST
-        ghostData Axx;
-        ghostData AxxAux;
-        ghostData h_Axx;
-    #endif //A_XX_DIST
-    #ifdef A_XY_DIST
-        ghostData Axy;
-        ghostData AxyAux;
-        ghostData h_Axy;
-    #endif //A_XY_DIST
-    #ifdef A_XZ_DIST
-        ghostData Axz;
-        ghostData AxzAux;
-        ghostData h_Axz;
-    #endif //A_XZ_DIST
-    #ifdef A_YY_DIST
-        ghostData Ayy;
-        ghostData AyyAux;
-        ghostData h_Ayy;
-    #endif //A_YY_DIST
-    #ifdef A_YZ_DIST
-        ghostData Ayz;
-        ghostData AyzAux;
-        ghostData h_Ayz;
-    #endif //A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        ghostData Azz;
-        ghostData AzzAux;
-        ghostData h_Azz;
-    #endif //A_ZZ_DIST
-    #ifdef LAMBDA_DIST
-        ghostData lambda;
-        ghostData lambdaAux;
-        ghostData h_lambda;
-    #endif //LAMBDA_DIST
-
+    // Current faces, received Z halos, and disabled host copies of every transported field.
+    #define DECLARE_FIELD_INTERFACE(field, moment, ...) ghostData field; ghostData field##Aux; ghostData h_##field;
+    TRANSPORTED_FIELDS(DECLARE_FIELD_INTERFACE)
+    #undef DECLARE_FIELD_INTERFACE
 } GhostInterfaceData;
 
 typedef struct wall{
@@ -658,88 +580,20 @@ struct DeviceKernelParams {
         PolymerStressHaloPtrs polymerStressHalo;
     #endif // CONFORMATION_PHYSICAL_A_HALO
 
-    gpuDirection rho_macro;
-    gpuDirection ux_macro;
-    gpuDirection uy_macro;
-    gpuDirection uz_macro;
+    // Macroscopic halos: field_macro and field_macroCopy for every exchanged moment.
+    #define DECLARE_MACRO_PARAMS(field, moment, ...) gpuDirection field##_macro; gpuDirection field##_macroCopy;
+    MACRO_HALO_FIELDS(DECLARE_MACRO_PARAMS)
+    #undef DECLARE_MACRO_PARAMS
 
-    gpuDirection rho_macroCopy;
-    gpuDirection ux_macroCopy;
-    gpuDirection uy_macroCopy;
-    gpuDirection uz_macroCopy;
-
-    #ifdef SECOND_DIST
-    ghostFacePtrs g;
-    ghostFacePtrs gCopy;
-    gpuDirection g_macro;
-    gpuDirection g_macroCopy;
-    #endif //SECOND_DIST
-
-    #ifdef A_XX_DIST
-        ghostFacePtrs Axx;
-        ghostFacePtrs AxxCopy;
-        gpuDirection Axx_macro;
-        gpuDirection Axx_macroCopy;
-    #endif //A_XX_DIST
-    #ifdef A_XY_DIST
-        ghostFacePtrs Axy;
-        ghostFacePtrs AxyCopy;
-        gpuDirection Axy_macro;
-        gpuDirection Axy_macroCopy;
-    #endif //A_XY_DIST
-    #ifdef A_XZ_DIST
-        ghostFacePtrs Axz;
-        ghostFacePtrs AxzCopy;
-        gpuDirection Axz_macro;
-        gpuDirection Axz_macroCopy;
-    #endif //A_XZ_DIST
-    #ifdef A_YY_DIST
-        ghostFacePtrs Ayy;
-        ghostFacePtrs AyyCopy;
-        gpuDirection Ayy_macro;
-        gpuDirection Ayy_macroCopy;
-    #endif //A_YY_DIST
-    #ifdef A_YZ_DIST
-        ghostFacePtrs Ayz;
-        ghostFacePtrs AyzCopy;
-        gpuDirection Ayz_macro;
-        gpuDirection Ayz_macroCopy;
-    #endif //A_YZ_DIST
-    #ifdef A_ZZ_DIST
-        ghostFacePtrs Azz;
-        ghostFacePtrs AzzCopy;
-        gpuDirection Azz_macro;
-        gpuDirection Azz_macroCopy;
-    #endif //A_ZZ_DIST
-
-    #ifdef LAMBDA_DIST
-    ghostFacePtrs lambda;
-    ghostFacePtrs lambdaCopy;
-    gpuDirection lambda_macro;
-    gpuDirection lambda_macroCopy;
-    #endif //LAMBDA_DIST
+    // Population faces: field and fieldCopy for every transported field.
+    #define DECLARE_FIELD_PARAMS(field, moment, ...) ghostFacePtrs field; ghostFacePtrs field##Copy;
+    TRANSPORTED_FIELDS(DECLARE_FIELD_PARAMS)
+    #undef DECLARE_FIELD_PARAMS
 
     #if defined(NON_NEWTONIAN_FLUID) || defined(CONFORMATION_TENSOR)
     fluidPhaseProps phasePropsA;            ///< Phase-1 fluid properties (viscous + viscoelastic)
     #ifdef PHI_DIST
     fluidPhaseProps phasePropsB;            ///< Phase-2 fluid properties (viscous + viscoelastic)
-    ghostFacePtrs phi;
-    ghostFacePtrs phiCopy;
-    gpuDirection phi_macro;
-    gpuDirection nx_macro;
-    gpuDirection ny_macro;
-    gpuDirection nz_macro;
-    #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-    gpuDirection mu_macro;
-    #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-
-    gpuDirection phi_macroCopy;
-    gpuDirection nx_macroCopy;
-    gpuDirection ny_macroCopy;
-    gpuDirection nz_macroCopy;
-    #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-    gpuDirection mu_macroCopy;
-    #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
     #endif //PHI_DIST
     #endif //NON_NEWTONIAN_FLUID || CONFORMATION_TENSOR
 

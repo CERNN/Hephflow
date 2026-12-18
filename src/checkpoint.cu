@@ -211,8 +211,8 @@ namespace {
 unsigned long long checkpointFeatureMask()
 {
     unsigned long long mask = 0;
-    #define ADD_CHECKPOINT_FEATURE(field, sectionId, featureBit) mask |= 1ull << featureBit;
-    CHECKPOINT_SCALAR_FIELDS(ADD_CHECKPOINT_FEATURE)
+    #define ADD_CHECKPOINT_FEATURE(field, moment, sectionId, featureBit) mask |= 1ull << featureBit;
+    TRANSPORTED_FIELDS(ADD_CHECKPOINT_FEATURE)
     #undef ADD_CHECKPOINT_FEATURE
     return mask;
 }
@@ -220,7 +220,7 @@ unsigned long long checkpointFeatureMask()
 constexpr std::uint32_t GLOBAL_CHECKPOINT_VERSION = 4;
 constexpr std::uint32_t CHECKPOINT_ENDIAN_TAG = 0x01020304u;
 
-// Scalar field sections take their IDs from CHECKPOINT_SCALAR_FIELDS.
+// Scalar field sections take their IDs from TRANSPORTED_FIELDS.
 constexpr std::uint32_t SECTION_MOMENTS = 1;
 constexpr std::uint32_t SECTION_HYDRO = 2;
 
@@ -314,8 +314,8 @@ void saveGlobalSimCheckpoint(
     views.push_back({SECTION_MOMENTS, dense.data(), dense.size()});
     views.push_back({SECTION_HYDRO, populations.hydro.data(), populations.hydro.size()});
 
-    #define ADD_CHECKPOINT_VIEW(field, sectionId, featureBit) views.push_back({sectionId, populations.field.data(), populations.field.size()});
-    CHECKPOINT_SCALAR_FIELDS(ADD_CHECKPOINT_VIEW)
+    #define ADD_CHECKPOINT_VIEW(field, moment, sectionId, featureBit) views.push_back({sectionId, populations.field.data(), populations.field.size()});
+    TRANSPORTED_FIELDS(ADD_CHECKPOINT_VIEW)
     #undef ADD_CHECKPOINT_VIEW
 
     if (populations.hydro.size() != physicalNodes * Q) throw std::runtime_error("Canonical checkpoint population capture is incomplete");
@@ -407,8 +407,8 @@ int loadGlobalSimCheckpoint(
     expected.push_back({SECTION_MOMENTS, dense.data(), dense.size()});
     expected.push_back({SECTION_HYDRO, populations.hydro.data(), populations.hydro.size()});
 
-    #define ADD_EXPECTED_SECTION(field, sectionId, featureBit) expected.push_back({sectionId, populations.field.data(), populations.field.size()});
-    CHECKPOINT_SCALAR_FIELDS(ADD_EXPECTED_SECTION)
+    #define ADD_EXPECTED_SECTION(field, moment, sectionId, featureBit) expected.push_back({sectionId, populations.field.data(), populations.field.size()});
+    TRANSPORTED_FIELDS(ADD_EXPECTED_SECTION)
     #undef ADD_EXPECTED_SECTION
 
     if (sections.size() != expected.size()) throw std::runtime_error("Checkpoint section count does not match enabled fields");

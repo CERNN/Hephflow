@@ -2,6 +2,7 @@
 #define HEPHFLOW_CHECKPOINT_CODEC_CUH
 
 #include "globalStructs.h"
+#include "transportedFields.h"
 #include "var.h"
 #include "globalFunctions.h"
 #include "non_newtonian/conformation_representation.cuh"
@@ -9,69 +10,11 @@
 #include <cuda/barrier>
 #include <vector>
 
-/**
- * @name Checkpoint scalar fields
- * X(field, sectionId, featureBit) for every GQ population field in this build.
- *
- * This is the single list behind the checkpoint buffers, file sections, and
- * feature mask. Its order, section IDs, and feature bits are part of the
- * on-disk format: append new fields, never renumber existing ones.
- * @{
- */
-#ifdef SECOND_DIST
-    #define CHECKPOINT_FIELD_G(X) X(g, 3, 0)
-#else
-    #define CHECKPOINT_FIELD_G(X)
-#endif // SECOND_DIST
-#ifdef PHI_DIST
-    #define CHECKPOINT_FIELD_PHI(X) X(phi, 4, 1)
-#else
-    #define CHECKPOINT_FIELD_PHI(X)
-#endif // PHI_DIST
-#ifdef LAMBDA_DIST
-    #define CHECKPOINT_FIELD_LAMBDA(X) X(lambda, 5, 2)
-#else
-    #define CHECKPOINT_FIELD_LAMBDA(X)
-#endif // LAMBDA_DIST
-#ifdef A_XX_DIST
-    #define CHECKPOINT_FIELD_AXX(X) X(Axx, 6, 3)
-#else
-    #define CHECKPOINT_FIELD_AXX(X)
-#endif // A_XX_DIST
-#ifdef A_XY_DIST
-    #define CHECKPOINT_FIELD_AXY(X) X(Axy, 7, 4)
-#else
-    #define CHECKPOINT_FIELD_AXY(X)
-#endif // A_XY_DIST
-#ifdef A_XZ_DIST
-    #define CHECKPOINT_FIELD_AXZ(X) X(Axz, 8, 5)
-#else
-    #define CHECKPOINT_FIELD_AXZ(X)
-#endif // A_XZ_DIST
-#ifdef A_YY_DIST
-    #define CHECKPOINT_FIELD_AYY(X) X(Ayy, 9, 6)
-#else
-    #define CHECKPOINT_FIELD_AYY(X)
-#endif // A_YY_DIST
-#ifdef A_YZ_DIST
-    #define CHECKPOINT_FIELD_AYZ(X) X(Ayz, 10, 7)
-#else
-    #define CHECKPOINT_FIELD_AYZ(X)
-#endif // A_YZ_DIST
-#ifdef A_ZZ_DIST
-    #define CHECKPOINT_FIELD_AZZ(X) X(Azz, 11, 8)
-#else
-    #define CHECKPOINT_FIELD_AZZ(X)
-#endif // A_ZZ_DIST
-
-#define CHECKPOINT_SCALAR_FIELDS(X) CHECKPOINT_FIELD_G(X) CHECKPOINT_FIELD_PHI(X) CHECKPOINT_FIELD_LAMBDA(X) CHECKPOINT_FIELD_AXX(X) CHECKPOINT_FIELD_AXY(X) CHECKPOINT_FIELD_AXZ(X) CHECKPOINT_FIELD_AYY(X) CHECKPOINT_FIELD_AYZ(X) CHECKPOINT_FIELD_AZZ(X)
-/** @} */
-
 /** @brief Global canonical populations held in host memory, in physical XYZ-major order. */
 struct CanonicalCheckpointHostState {
     std::vector<dfloat> hydro;
-    #define DECLARE_CHECKPOINT_VECTOR(field, sectionId, featureBit) std::vector<dfloat> field;
-    CHECKPOINT_SCALAR_FIELDS(DECLARE_CHECKPOINT_VECTOR)
+    #define DECLARE_CHECKPOINT_VECTOR(field, moment, sectionId, featureBit) std::vector<dfloat> field;
+    TRANSPORTED_FIELDS(DECLARE_CHECKPOINT_VECTOR)
     #undef DECLARE_CHECKPOINT_VECTOR
 
     /** @brief Resizes every enabled population vector for the global domain. */
@@ -81,8 +24,8 @@ struct CanonicalCheckpointHostState {
 /** @brief Device staging buffers for the canonical populations of one GPU slab. */
 struct CanonicalPopulationDeviceBuffers {
     dfloat* hydro = nullptr;
-    #define DECLARE_CHECKPOINT_BUFFER(field, sectionId, featureBit) dfloat* field = nullptr;
-    CHECKPOINT_SCALAR_FIELDS(DECLARE_CHECKPOINT_BUFFER)
+    #define DECLARE_CHECKPOINT_BUFFER(field, moment, sectionId, featureBit) dfloat* field = nullptr;
+    TRANSPORTED_FIELDS(DECLARE_CHECKPOINT_BUFFER)
     #undef DECLARE_CHECKPOINT_BUFFER
 };
 

@@ -5,6 +5,7 @@
 #include <cstdio>
 
 #include "../var.h"
+#include "../transportedFields.h"
 
 struct CompileTimeMemoryEstimate {
     size_t hostPrimary = 0;
@@ -18,92 +19,25 @@ struct CompileTimeMemoryEstimate {
 
 constexpr size_t enabledScalarDistributionCount() {
     size_t count = 0;
-    #ifdef SECOND_DIST
-    ++count;
-#endif // SECOND_DIST
-    #ifdef PHI_DIST
-    ++count;
-#endif // PHI_DIST
-    #ifdef LAMBDA_DIST
-    ++count;
-#endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-    ++count;
-#endif // A_XX_DIST
-    #ifdef A_XY_DIST
-    ++count;
-#endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-    ++count;
-#endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-    ++count;
-#endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-    ++count;
-#endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-    ++count;
-#endif // A_ZZ_DIST
+    #define COUNT_FIELD(field, moment, ...) ++count;
+    TRANSPORTED_FIELDS(COUNT_FIELD)
+    #undef COUNT_FIELD
     return count;
 }
 
 constexpr size_t enabledConformationDistributionCount() {
     size_t count = 0;
-    #ifdef A_XX_DIST
-    ++count;
-#endif // A_XX_DIST
-    #ifdef A_XY_DIST
-    ++count;
-#endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-    ++count;
-#endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-    ++count;
-#endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-    ++count;
-#endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-    ++count;
-#endif // A_ZZ_DIST
+    #define COUNT_FIELD(field, moment, ...) ++count;
+    CONFORMATION_FIELDS(COUNT_FIELD)
+    #undef COUNT_FIELD
     return count;
 }
 
 constexpr size_t enabledMacroInterfaceFieldCount() {
-    // rho, ux, uy and uz are always allocated by interfaceMalloc().
-    size_t count = 4;
-    #ifdef SECOND_DIST
-    ++count; // concentration
-#endif // SECOND_DIST
-    #ifdef PHI_DIST
-    count += 4; // phi, nx, ny and nz
-        #ifdef PHASE_NEEDS_CHEMICAL_POTENTIAL
-            ++count; // mu
-        #endif // PHASE_NEEDS_CHEMICAL_POTENTIAL
-#endif // PHI_DIST
-    #ifdef LAMBDA_DIST
-    ++count;
-#endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-    ++count;
-#endif // A_XX_DIST
-    #ifdef A_XY_DIST
-    ++count;
-#endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-    ++count;
-#endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-    ++count;
-#endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-    ++count;
-#endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-    ++count;
-#endif // A_ZZ_DIST
+    size_t count = 0;
+    #define COUNT_FIELD(field, moment, ...) ++count;
+    MACRO_HALO_FIELDS(COUNT_FIELD)
+    #undef COUNT_FIELD
     return count;
 }
 
@@ -117,33 +51,7 @@ constexpr CompileTimeMemoryEstimate compileTimeMemoryEstimate() {
     #ifdef OMEGA_FIELD
     estimate.hostPrimary += scalarBytes;
 #endif // OMEGA_FIELD
-    #ifdef SECOND_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // SECOND_DIST
-    #ifdef PHI_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // PHI_DIST
-    #ifdef LAMBDA_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // LAMBDA_DIST
-    #ifdef A_XX_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // A_XX_DIST
-    #ifdef A_XY_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // A_XY_DIST
-    #ifdef A_XZ_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // A_XZ_DIST
-    #ifdef A_YY_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // A_YY_DIST
-    #ifdef A_YZ_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // A_YZ_DIST
-    #ifdef A_ZZ_DIST
-    estimate.hostPrimary += scalarBytes;
-#endif // A_ZZ_DIST
+    estimate.hostPrimary += enabledScalarDistributionCount() * scalarBytes;
     #if MEAN_FLOW
     estimate.hostPrimary += MEM_SIZE_MOM + 4 * scalarBytes;
         #ifdef SECOND_DIST
