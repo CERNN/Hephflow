@@ -1,0 +1,9 @@
+# Upper limit of each metric. Measured on an RTX 3060 in single precision.
+# measured 2.6e-05
+VELOCITY_L2_TOL = 2.0e-04
+# measured 4.9e-05
+AXX_L2_TOL = 2.0e-04
+# measured 4.6e-05
+AXY_L2_TOL = 2.0e-04
+# measured 1.1e-04
+AYY_MAX_ERROR_TOL = 5.0e-04

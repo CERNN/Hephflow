@@ -36,3 +36,14 @@
 /* --------------------- PARTICLE TRACER --------------------- */
 //#define PARTICLE_TRACER                   // Trace massless particles in flow
 #define PARTICLE_TRACER_SAVE false          // Save tracer particles
+
+/* --------------------- PHYSICS TESTS --------------------- */
+// The tests only read the final field, so skip all file output.
+#ifdef TESTS
+    #undef VTK_SAVE
+    #define VTK_SAVE (false)
+    #undef MACR_SAVE
+    #define MACR_SAVE (false)
+    #undef REPORT_SAVE
+    #define REPORT_SAVE (false)
+#endif // TESTS

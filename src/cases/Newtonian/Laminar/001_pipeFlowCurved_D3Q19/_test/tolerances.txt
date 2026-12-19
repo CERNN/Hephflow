@@ -1,0 +1,3 @@
+# The solver does not meet these limits yet, see PHYSICS_TESTS.md.
+VELOCITY_L2_TOL = 1.0e-02
+FLOW_RATE_ERROR_TOL = 1.0e-02

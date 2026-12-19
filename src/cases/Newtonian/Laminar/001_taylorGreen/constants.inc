@@ -16,9 +16,6 @@
 #ifndef TGV_N_STEPS
 #define TGV_N_STEPS 50000
 #endif
-#ifndef TGV_SAMPLE_INTERVAL
-#define TGV_SAMPLE_INTERVAL ((TGV_N_STEPS + 3) / 4)
-#endif
 
 constexpr int SCALE = 1;                    // Grid scaling factor
 
@@ -29,7 +26,11 @@ constexpr dfloat RE = TGV_REYNOLDS;         // Reynolds number
 constexpr int N = TGV_GRID_N * SCALE;       // Reference grid size
 constexpr int NX = N;                       // Grid size in X
 constexpr int NY = N;                       // Grid size in Y
+#ifdef TGV_2D
+constexpr int NZ = 8;                       // The 2D vortex is uniform in Z
+#else
 constexpr int NZ = N;                       // Grid size in Z
+#endif // TGV_2D
 constexpr int NZ_TOTAL = NZ;                // Total grid size in Z (multi-GPU)
 
 /* --------------------- REFERENCE VALUES --------------------- */
@@ -44,8 +45,6 @@ constexpr dfloat Cp = 1.0/(Cx * Ct * Ct);   // Pressure scaling
 
 /* --------------------- TIME STEPPING --------------------- */
 constexpr int N_STEPS = TGV_N_STEPS;        // Full simulation steps
-constexpr int TGV_SAMPLE_EVERY = TGV_SAMPLE_INTERVAL;
-static_assert(TGV_SAMPLE_EVERY > 0, "TGV_SAMPLE_INTERVAL must be positive");
 constexpr int INI_STEP = 0;                 // Initial step (for restarts)
 
 /* --------------------- BODY FORCES --------------------- */

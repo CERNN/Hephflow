@@ -9,7 +9,11 @@ constexpr int SCALE = 1;
 
 /* --------------------- GRID DIMENSIONS --------------------- */
 
+#ifdef TESTS
+constexpr int N = 64 * TEST_SCALE;    // 32 nodes are not enough: the wall layer becomes unsteady
+#else
 constexpr int N = 256;
+#endif // TESTS
 constexpr int NX = 8;
 constexpr int NY = N;
 constexpr int NZ = 8;
@@ -37,7 +41,11 @@ constexpr dfloat t_c = L/U_C;
 
 /* --------------------- TIME STEPPING --------------------- */
 constexpr int CONFORMATION_SWITCH = 0;
+#ifdef TESTS
+constexpr int N_STEPS = 15*t_c;
+#else
 constexpr int N_STEPS = 20*t_c;
+#endif // TESTS
 constexpr int INI_STEP = 0;
 
 /* --------------------- BODY FORCES --------------------- */
@@ -93,7 +101,11 @@ __device__ const dfloat RHO_BC[4] = {RHO_0, RHO_0, RHO_0, RHO_0};
     constexpr dfloat CONF_ZERO = (dfloat)(1.0);
 
     constexpr dfloat nu_p = SUM_VISC - VISC;
+#ifdef TESTS
+    constexpr dfloat Weissenberg_number = 1.0_df;
+#else
     constexpr dfloat Weissenberg_number = 5.0;
+#endif // TESTS
 
     constexpr dfloat LAMBDA = Weissenberg_number*t_c;
     constexpr dfloat inv_lambda = 1.0/LAMBDA;

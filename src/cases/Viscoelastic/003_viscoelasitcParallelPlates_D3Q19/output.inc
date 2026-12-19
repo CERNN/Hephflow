@@ -36,3 +36,14 @@
 
 /* --------------------- FORCE OUTPUT --------------------- */
 #define SAVE_LOCAL_FORCES                 // Export local body force field
+
+/* --------------------- PHYSICS TESTS --------------------- */
+// The tests only read the final field, so skip all file output.
+#ifdef TESTS
+    #undef VTK_SAVE
+    #define VTK_SAVE (false)
+    #undef MACR_SAVE
+    #define MACR_SAVE (false)
+    #undef REPORT_SAVE
+    #define REPORT_SAVE (false)
+#endif // TESTS

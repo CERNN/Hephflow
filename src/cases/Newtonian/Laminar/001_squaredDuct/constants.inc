@@ -11,14 +11,26 @@ constexpr int SCALE = 1;                    // Grid scaling factor
 constexpr dfloat RE = 500;                  // Reynolds number
 
 /* --------------------- TIME STEPPING --------------------- */
+#ifdef TESTS
+constexpr int N_STEPS = 5000 * TEST_SCALE * TEST_SCALE;
+#else
 constexpr int N_STEPS = 10000;              // Total simulation steps
+#endif // TESTS
 constexpr int INI_STEP = 0;                 // Initial step (for restarts)
 
 /* --------------------- GRID DIMENSIONS --------------------- */
+#ifdef TESTS
+constexpr int N = 32 * TEST_SCALE;
+#else
 constexpr int N = 64 * SCALE;               // Reference grid size
+#endif // TESTS
 constexpr int NX = N;                       // Grid size in X
 constexpr int NY = N;                       // Grid size in Y
+#ifdef TESTS
+constexpr int NZ = 8;
+#else
 constexpr int NZ = N;                       // Grid size in Z
+#endif // TESTS
 constexpr int NZ_TOTAL = NZ;                // Total grid size in Z (multi-GPU)
 
 /* --------------------- REFERENCE VALUES --------------------- */
@@ -48,7 +60,11 @@ __device__ const dfloat RHO_BC[4] = {RHO_0, RHO_0, RHO_0, RHO_0};
 #define BC_Z_PERIODIC
 
 /* --------------------- FLUID PROPERTIES --------------------- */
+#ifdef TESTS
+constexpr dfloat VISC = 1.0_df / 6.0_df;
+#else
 constexpr dfloat VISC = 0.01;    // Kinematic viscosity
+#endif // TESTS
 constexpr dfloat TAU = 0.5 + 3.0*VISC;      // Relaxation time
 constexpr dfloat MACH_NUMBER = U_MAX/0.57735026918962; // Mach number
 

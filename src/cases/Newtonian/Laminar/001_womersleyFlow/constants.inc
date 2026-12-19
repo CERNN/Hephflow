@@ -9,13 +9,21 @@
  * ========================================================================== */
 
 /* --------------------- DIMENSIONLESS NUMBERS --------------------- */
+#ifdef TESTS
+constexpr dfloat WO = 4.0_df;
+#else
 constexpr dfloat WO = 1.0;                  // Womersley number
+#endif // TESTS
 
 /* --------------------- SIMULATION SCALE --------------------- */
 constexpr int SCALE = 1;                    // Grid scaling factor
 
 /* --------------------- GRID DIMENSIONS --------------------- */
+#ifdef TESTS
+constexpr int NY = 32 * TEST_SCALE;
+#else
 constexpr int NY = 64 * SCALE;              // Channel height (walls at y=0 and y=NY-1)
+#endif // TESTS
 constexpr int NX = 8;                       // Thin periodic direction
 constexpr int NZ = 8;                       // Thin periodic direction
 constexpr int NZ_TOTAL = NZ;                // Total Z grid size (multi-GPU)

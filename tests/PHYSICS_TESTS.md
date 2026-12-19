@@ -8,50 +8,57 @@ Physics regression test suite that validates simulation accuracy after kernel mo
 
 ```
 src/
-├── main.cu                          # Main simulation loop with TESTS integration
+├── testMetrics.cuh                  # Helpers for the metrics: read moments, L2 error, write results
 ├── include/case_definitions.h       # Includes CASE_TEST_METRIC macro
 └── cases/{CATEGORY}/{CASE_NAME}/_test/
-    ├── test_metric.inc              # Test computation logic (runs at final timestep)
-    ├── tolerances.txt               # Error thresholds for pass/fail
-    └── reference_data.txt           # Expected baseline values
+    ├── test_metric.inc              # Compares the final field with the exact solution
+    └── tolerances.txt               # Upper limit of each metric
 
 tests/
-├── run_tests.py                     # Python test orchestrator
+├── run_tests.py                     # Builds, runs and checks the tests
 └── PHYSICS_TESTS.md                 # This documentation
 ```
 
 ### How It Works
 
-1. **Conditional Compilation**: Python runner temporarily adds `#define TESTS 1` to var.h during compilation
-2. **Execution**: Test code included via `#ifdef TESTS` in main.cu, evaluates only at final timestep
-3. **Validation**: L2 error compared against tolerances defined in tolerances.txt
-4. **Output**: test_results.txt generated with detailed metrics and velocity profiles
+1. The runner builds the case with `-DTESTS=1` and `-DBC_PROBLEM=...`. No source file is edited.
+2. Under `TESTS`, `constants.inc` selects a small grid and `output.inc` disables file output.
+3. The executable runs in an empty temporary folder and writes `test_results.txt`.
+4. Each `<NAME>_TOL` in `tolerances.txt` is compared with `<NAME>`. A missing or
+   non-finite value fails the test.
 
 ## Currently Implemented Tests
 
-### ✓ 001_parallelPlates_D3Q19 - Poiseuille Flow
+### Exact solutions
 
-**Physics**: Newtonian channel flow with analytical solution
+| Test | Exact solution | Grid | Covers |
+|---|---|---|---|
+| `001_parallelPlates_D3Q19`, `001_parallelPlates_D3Q27` | Parabolic profile | 8x32x8 | Walls, body force |
+| `001_squaredDuct` | Fourier series | 32x32x8 | Walls and edges |
+| `001_pipeFlowCurved_D3Q19` | Parabolic profile in r | 96x96x8 | Curved wall |
+| `001_womersleyFlow` | Oscillating channel flow, Wo = 4 | 8x32x8 | Time-dependent force |
+| `001_taylorGreen` | 2D vortex decay | 64x64x8 | Viscosity, mass conservation |
+| `002_viscoplasticParallelPlates` | Bingham plug flow | 8x32x8 | Yield stress |
+| `002_viscoplasticParallelPlates_HB` | Herschel-Bulkley plug flow, n = 0.5 | 8x32x8 | Yield stress, shear thinning |
+| `003_viscoelasitcCouette_D3Q19` | Oldroyd-B, Wi = 1 | 8x32x8 | Conformation in uniform shear |
+| `003_viscoelasitcParallelPlates_D3Q19` | Oldroyd-B, Wi = 1 | 8x64x8 | Polymer stress in the momentum equation |
+| `005_thermalConduction` | Fourier series | 32x32x8 | Scalar diffusion |
 
-**Metric**: L2 error of z-velocity profile across channel
+The walls are on the boundary nodes, so a channel of `NY` nodes has the height `NY - 1`.
 
-**Analytical Solution**: 
+**Known failure:** `001_pipeFlowCurved_D3Q19` has a velocity error of about 8%.
+The flow behaves as if the pipe radius were one node smaller. The likely cause is
+`curvedBoundaryExtrapolation` in `src/curvedBC.cu`: it returns
+`2 * wallValue - u(delta)`, the value of a node at the distance `delta` outside the
+wall, but the boundary nodes of this case are inside. With `u(delta)` the error
+dropped to 0.3% in a trial.
+
+To check that an error decreases with the grid, refine a test with `TEST_SCALE`.
+Some errors stop decreasing in single precision, so add double precision:
+
+```bash
+HEPHFLOW_TEST_DEFINES="TEST_SCALE=2 DOUBLE_PRECISION DYNAMIC_SHARED_MEMORY" python tests/run_tests.py 001_squaredDuct
 ```
-u_z(y) = (FZ / 2*VISC) * y * (NY - y)
-```
-
-**Case Parameters**:
-- FZ = 3.0e-5 (driving force)
-- VISC = 1.0/6.0 (kinematic viscosity)
-- NY = 64 (channel height)
-
-**Tolerances**:
-- Absolute L2 error: < 1e-4
-- Relative L2 error: < 0.02 (2%)
-
-**Current Results** (need tuning):
-- L2 error (absolute): 4.66e-05 ✓ PASS
-- L2 error (relative): 0.0182 ✗ FAIL (exceeds 1% tolerance, but < 2%)
 
 ### Repeatability (`repeat_viscoelastic`, `repeat_phase`, `repeat_lambda`)
 
@@ -105,45 +112,20 @@ cd /path/to/Hephflow
 python tests/run_tests.py 001_parallelPlates_D3Q19
 
 # Run multiple cases
-python tests/run_tests.py 001_parallelPlates_D3Q19 002_anotherCase
-
-# View results
-cat src/cases/Newtonian/Laminar/001_parallelPlates_D3Q19/_test/test_results.txt
+python tests/run_tests.py 001_parallelPlates_D3Q19 001_squaredDuct
 ```
-
-The Python runner automatically:
-- Temporarily modifies var.h to enable TESTS and set BC_PROBLEM
-- Compiles with correct flags (D3Q19 011)
-- Runs simulation from case directory
-- Validates results against tolerances
-- Restores var.h to original state
-
-## Test Results Interpretation
-
-test_results.txt contains:
-- STEP, MAX_UZ_NUMERICAL, MAX_UZ_ANALYTICAL
-- L2_ERROR_ABSOLUTE, L2_ERROR_RELATIVE
-- Detailed velocity profile at each Y position
-
-**Pass Criteria**:
-- L2_ERROR_ABSOLUTE < 1e-4
-- L2_ERROR_RELATIVE < 0.02
-
-**Common Failure Causes**:
-1. Kernel modifications affecting accuracy
-2. Changed compilation flags
-3. Incorrect BC_PROBLEM or mesh parameters
 
 ## Adding New Test Cases
 
-1. Create `src/cases/{CATEGORY}/{NEW_CASE}/_test/` directory
-2. Add `test_metric.inc` with test computation logic
-3. Create `tolerances.txt` with acceptable thresholds
-4. Create `reference_data.txt` with baseline values
-5. Test with: `python tests/run_tests.py NEW_CASE`
+1. Add the small grid and number of steps to `constants.inc` under `#ifdef TESTS`.
+   Multiply the grid by `TEST_SCALE` and keep the relaxation time near one.
+2. Run for at least 10 times the slowest decay time, which is `H^2 / (pi^2 VISC)` for a channel.
+3. Create `_test/test_metric.inc` and write the errors with `writeTestResults()`.
+4. Run the test, check that the error decreases with `TEST_SCALE=2`, and only then
+   set `_test/tolerances.txt` a little above the measured error.
+5. Add the case to `TEST_SUITE` in `run_tests.py`.
 
 ## Windows-Specific Notes
 
 - Test runner handles UTF-8 encoding automatically
-- Temporarily edits var.h (restored in finally block)
-- Executable runs from case directory, creates test_results.txt in `_test/` subdirectory
+- Compiling takes a few minutes per test, much longer than most runs

@@ -4,11 +4,19 @@
  * ========================================================================== */
 
 /* --------------------- TIME STEPPING --------------------- */
+#ifdef TESTS
+constexpr int N_STEPS = 12000 * TEST_SCALE * TEST_SCALE;
+#else
 constexpr int N_STEPS = 100000;              // Total simulation steps
+#endif // TESTS
 constexpr int INI_STEP = 0;                  // Initial step
 
 /* --------------------- GRID DIMENSIONS --------------------- */
+#ifdef TESTS
+constexpr unsigned int N = 32 * TEST_SCALE;
+#else
 constexpr unsigned int N = 128;              // Domain height (Y direction)
+#endif // TESTS
 constexpr unsigned int NX = 8;               // Streamwise length (X)
 constexpr unsigned int NY = N;               // Channel height (Y)
 constexpr unsigned int NZ = 8;               // Spanwise width (Z)
@@ -21,7 +29,11 @@ constexpr dfloat L = N;                      // Reference length scale
 constexpr dfloat H = (static_cast<dfloat>(NY) - 1.0_df) / 2.0_df;            // Channel half-width (H = 64)
 
 /* --------------------- HERSCHEL-BULKLEY PARAMETERS --------------------- */
+#ifdef TESTS
+constexpr dfloat K_CONSISTENCY = 0.02_df;    // Keeps the relaxation time near one at the wall
+#else
 constexpr dfloat K_CONSISTENCY = 1e-1_df;    // Consistency index (K)
+#endif // TESTS
 constexpr dfloat N_INDEX = 0.5_df;          // Flow behavior index (n < 1 shear thinning)
 constexpr dfloat YIELD_RATIO = 0.2_df;       // Ratio of yield stress to wall shear stress (a = S_Y / tau_w)
 

@@ -27,6 +27,10 @@
 #include "treatData.cuh"
 #include "include/memory_estimate.h"
 
+#ifdef TESTS
+    #include "testMetrics.cuh"
+#endif // TESTS
+
 #ifdef PARTICLE_MODEL
     #include "particleField.cuh"
 #endif // PARTICLE_MODEL

@@ -53,6 +53,10 @@ constexpr unsigned int GPUS_TO_USE[N_GPUS] = {0, 1};
 #define BC_PROBLEM Viscoelastic/003_viscoelasticTaylorGreen
 #endif // BC_PROBLEM
 
+#if defined(TESTS) && !defined(TEST_SCALE)
+#define TEST_SCALE 1    // Grid refinement of the physics tests, used to check convergence
+#endif // defined(TESTS) && !defined(TEST_SCALE)
+
 /* ======================= CASE CONFIGURATION INCLUDES ===================== */
 
 #include "include/case_definitions.h"

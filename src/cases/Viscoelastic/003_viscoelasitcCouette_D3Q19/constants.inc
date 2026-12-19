@@ -13,14 +13,22 @@ constexpr dfloat RE = 1;                    // Reynolds number
 constexpr int SCALE = 1;                    // Grid scaling factor
 
 /* --------------------- GRID DIMENSIONS --------------------- */
+#ifdef TESTS
+constexpr int N = 32 * TEST_SCALE;
+#else
 constexpr int N = 128 * SCALE;              // Reference grid size
+#endif // TESTS
 constexpr int NX = 8;                       // Grid size in X
 constexpr int NY = N;                       // Grid size in Y
 constexpr int NZ = 8;                       // Grid size in Z
 constexpr int NZ_TOTAL = NZ;                // Total grid size in Z (multi-GPU)
 
 /* --------------------- REFERENCE VALUES --------------------- */
+#ifdef TESTS
+constexpr dfloat U_MAX = 0.025_df / TEST_SCALE;
+#else
 constexpr dfloat U_MAX = 0.0125;            // Maximum/reference velocity
+#endif // TESTS
 constexpr dfloat L = N-1;                     // Reference length
 
 /* --------------------- VISCOELASTIC PARAMETERS --------------------- */
@@ -31,7 +39,11 @@ constexpr dfloat VISC = BETA * SUM_VISC;    // Solvent kinematic viscosity
 constexpr dfloat TAU = 0.5 + 3.0*VISC;      // Relaxation time
 constexpr dfloat t_c = L/U_C;               // Characteristic time
 
+#ifdef TESTS
+constexpr dfloat pertubation = 0.2_df;     // Large, so that the run has to recover the steady state
+#else
 constexpr dfloat pertubation = 0.001; 
+#endif // TESTS
 
 /* --------------------- TIME STEPPING --------------------- */
 constexpr int CONFORMATION_SWITCH = 0;      // Step to switch on conformation
@@ -94,7 +106,11 @@ __device__ const dfloat RHO_BC[4] = {RHO_0, RHO_0, RHO_0, RHO_0};
     constexpr dfloat CONF_ZERO = (dfloat)(1.0);
 
     constexpr dfloat nu_p = SUM_VISC - VISC;
+#ifdef TESTS
+    constexpr dfloat Weissenberg_number = 1.0_df;
+#else
     constexpr dfloat Weissenberg_number = 8;
+#endif // TESTS
 
     constexpr dfloat LAMBDA = Weissenberg_number*t_c;
     constexpr dfloat inv_lambda = 1.0/LAMBDA;
@@ -126,4 +142,8 @@ __device__ const dfloat RHO_BC[4] = {RHO_0, RHO_0, RHO_0, RHO_0};
 #endif
 
 
+#ifdef TESTS
+constexpr int N_STEPS = 15*LAMBDA;
+#else
 constexpr int N_STEPS = 25*LAMBDA;           // Total simulation steps
+#endif // TESTS

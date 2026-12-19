@@ -22,6 +22,7 @@ import shutil
 import statistics
 import stat
 import tempfile
+import time
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -151,23 +152,32 @@ TEST_SUITE = {
                     'PHASE_TEST_STEPS=500', 'PHASE_TEST_FORCE_CSF',
                     'HEPHFLOW_N_GPUS=2']
     },
-    '001_parallelPlates_D3Q19': {
-        'case_dir': 'Newtonian/Laminar/001_parallelPlates_D3Q19',
-        'velocity_set': 'D3Q19',
-        'case_number': '011',
-        'block_size': (8, 8, 8)  # (BLOCK_NX, BLOCK_NY, BLOCK_NZ)
-    },
-    '001_parallelPlates_D3Q27': {
-        'case_dir': 'Newtonian/Laminar/001_parallelPlates_D3Q27',
-        'velocity_set': 'D3Q27',
-        'case_number': '011',
-        'block_size': (8, 8, 4)  # Smaller blocks for D3Q27 to fit shared memory
-    },
-    '001_taylorGreen': {
-        'case_dir': 'Newtonian/Laminar/001_taylorGreen',
-        'velocity_set': 'D3Q19',
-        'case_number': '001_tgv_validation_',
-        'block_size': (8, 8, 8)
+    # Small cases with an exact solution. Each case sets its test grid in
+    # constants.inc under TESTS, and computes its errors in _test/test_metric.inc.
+    **{
+        name: {
+            'case_dir': case_dir,
+            'velocity_set': velocity_set,
+            'case_number': f'physics_{prefix}_',
+            'block_size': block_size,
+            'validation': 'metrics',
+            'precision': 'single',
+            'defines': [*defines, f'BLOCK_NZ={block_size[2]}']
+        }
+        for name, case_dir, prefix, velocity_set, block_size, defines in (
+            ('001_parallelPlates_D3Q19', 'Newtonian/Laminar/001_parallelPlates_D3Q19', 'plates19', 'D3Q19', (8, 8, 8), []),
+            ('001_parallelPlates_D3Q27', 'Newtonian/Laminar/001_parallelPlates_D3Q27', 'plates27', 'D3Q27', (8, 8, 4), []),
+            ('001_squaredDuct', 'Newtonian/Laminar/001_squaredDuct', 'duct', 'D3Q19', (8, 8, 8), []),
+            ('001_pipeFlowCurved_D3Q19', 'Newtonian/Laminar/001_pipeFlowCurved_D3Q19', 'pipe', 'D3Q19', (8, 8, 8), []),
+            ('001_womersleyFlow', 'Newtonian/Laminar/001_womersleyFlow', 'womersley', 'D3Q19', (8, 8, 8), []),
+            ('001_taylorGreen', 'Newtonian/Laminar/001_taylorGreen', 'tgv', 'D3Q19', (8, 8, 8),
+             ['TGV_2D', 'TGV_GRID_N=64', 'TGV_REYNOLDS=1.0', 'TGV_N_STEPS=2000']),
+            ('002_viscoplasticParallelPlates', 'Viscoplastic/Bingham/002_viscoplasticParallelPlates', 'bingham', 'D3Q19', (8, 8, 8), []),
+            ('002_viscoplasticParallelPlates_HB', 'Viscoplastic/HerschelBulkley/002_viscoplasticParallelPlates_HB', 'hb', 'D3Q19', (8, 8, 8), []),
+            ('003_viscoelasitcCouette_D3Q19', 'Viscoelastic/003_viscoelasitcCouette_D3Q19', 'vecouette', 'D3Q19', (8, 8, 8), []),
+            ('003_viscoelasitcParallelPlates_D3Q19', 'Viscoelastic/003_viscoelasitcParallelPlates_D3Q19', 'veplates', 'D3Q19', (8, 8, 8), []),
+            ('005_thermalConduction', 'Thermal/005_thermalConduction', 'conduction', 'D3Q19', (8, 8, 8), []),
+        )
     },
     '006_singleParticleSettling': {
         'case_dir': 'ImmersedBoundaries/Settling/006_singleParticleSettling',
@@ -229,12 +239,6 @@ TEST_SUITE = {
         for order in ('2ND', '3RD', '4TH', '5TH', '6TH')
         for velocity_set, block_size in (('D3Q19', (8, 8, 8)), ('D3Q27', (8, 8, 4)))
     },
-    # Add more test cases here as needed:
-    # '001_lidDrivenCavity_2D': {
-    #     'velocity_set': 'D3Q19',
-    #     'case_number': '001',
-    #     'block_size': (8, 8, 8)
-    # },
 }
 
 # Largest accepted drift of the domain averages, see PHYSICS_TESTS.md.
@@ -270,6 +274,8 @@ class TestRunner:
             return self._run_repeatability_test(case_name, config)
         if config.get('validation') == 'conservation':
             return self._run_conservation_test(case_name, config)
+        if config.get('validation') == 'metrics':
+            return self._run_metrics_test(case_name, config)
         case_dir = self.cases_dir / config.get('case_dir', case_name)
         test_dir = case_dir / "_test"
         
@@ -299,7 +305,7 @@ class TestRunner:
         
         # Step 2: Compile with TESTS enabled
         print(f"[2/4] Compiling {case_name} with TESTS enabled...", flush=True)
-        if not self._compile_case(case_name):
+        if not self._compile_with_defines(config):
             results['errors'].append("Compilation failed")
             return False, results
         
@@ -328,16 +334,12 @@ class TestRunner:
             results['errors'].append("Failed to parse test results")
             return False, results
         
-        config = TEST_SUITE[case_name]
         if config.get('validation') == 'particle_trajectory':
             passed, comparison = self._validate_particle_trajectory(
                 case_dir, config, test_results, reference, tolerances)
-        elif config.get('validation') == 'phase_field':
+        else:
             passed, comparison = self._validate_phase_results(
                 test_results, tolerances, config)
-        else:
-            passed, comparison = self._validate_results(
-                test_results, reference, tolerances)
         
         results.update(comparison)
         results['passed'] = passed
@@ -345,13 +347,54 @@ class TestRunner:
         
         return passed, results
 
+    def _run_metrics_test(self, case_name: str, config: Dict) -> Tuple[bool, Dict]:
+        """Compare every metric listed in tolerances.txt with its limit."""
+        print(f"\n{'='*70}\nTesting: {case_name}\n{'='*70}", flush=True)
+        results = {'case': case_name, 'status': 'FAILED', 'passed': False, 'errors': []}
+        tolerances = self._load_tolerances(self.cases_dir / config['case_dir'] / '_test' / 'tolerances.txt')
+        if not tolerances:
+            results['errors'].append("No tolerances found")
+            return False, results
+
+        print("[1/2] Compiling...", flush=True)
+        if not self._compile_with_defines(config):
+            results['errors'].append("Compilation failed")
+            return False, results
+        executable = self._find_executable(config)
+        if not executable.exists():
+            results['errors'].append(f"Executable not found: {executable}")
+            return False, results
+
+        print("[2/2] Running...", flush=True)
+        start = time.perf_counter()
+        _, files, error = self._run_in_empty_folder(executable)
+        if not error and 'test_results.txt' not in files:
+            error = "the simulation did not write test_results.txt"
+        if error:
+            results['errors'].append(error)
+            return False, results
+        print(f"  Finished in {time.perf_counter() - start:.1f} s", flush=True)
+        measured = dict(line.split(',', 1) for line in files['test_results.txt'].splitlines() if ',' in line)
+
+        for key, limit in tolerances.items():
+            name = key.removesuffix('_TOL')
+            # A missing metric counts as a failure, like a value that is not finite.
+            value = float(measured.get(name, 'nan'))
+            is_within = math.isfinite(value) and value <= limit
+            print(f"  [{'PASS' if is_within else 'FAIL'}] {name}: {value:.3e} (tolerance {limit:.1e})", flush=True)
+            if not is_within:
+                results['errors'].append(f"{name} {value:.3e} exceeds {limit:.1e}" if name in measured else f"{name} is missing from the results")
+        results['passed'] = not results['errors']
+        results['status'] = 'PASSED' if results['passed'] else 'FAILED'
+        return results['passed'], results
+
     def _run_repeatability_test(self, case_name: str, config: Dict) -> Tuple[bool, Dict]:
         """Run one executable several times and compare the final moment checksums."""
         print(f"\n{'='*70}\nTesting: {case_name}\n{'='*70}", flush=True)
         results = {'case': case_name, 'status': 'FAILED', 'passed': False, 'errors': []}
 
         print("[1/2] Compiling...", flush=True)
-        if not self._compile_phase_case(config):
+        if not self._compile_with_defines(config):
             results['errors'].append("Compilation failed")
             return False, results
         executable = self._find_executable(config)
@@ -387,7 +430,7 @@ class TestRunner:
         results = {'case': case_name, 'status': 'FAILED', 'passed': False, 'errors': []}
 
         print("[1/2] Compiling...", flush=True)
-        if not self._compile_phase_case(config):
+        if not self._compile_with_defines(config):
             results['errors'].append("Compilation failed")
             return False, results
         executable = self._find_executable(config)
@@ -531,139 +574,22 @@ class TestRunner:
             print(f"✗ Reference file not found: {ref_file}")
             return None
     
-    def _compile_case(self, case_name: str) -> bool:
-        """Compile case with TESTS define"""
-        # Get compilation configuration for this case
-        if case_name not in TEST_SUITE:
-            print(f"  [ERROR] Case {case_name} not in TEST_SUITE configuration")
-            return False
-        
-        config = TEST_SUITE[case_name]
-        case_path = config.get('case_dir', case_name)
-        if config.get('validation') == 'phase_field':
-            return self._compile_phase_case(config)
-        velocity_set = os.environ.get('HEPHFLOW_TEST_VELOCITY_SET', config['velocity_set'])
-        case_number = config['case_number']
-        block_nx, block_ny, block_nz = config['block_size']
-        if velocity_set == 'D3Q27':
-            block_nx, block_ny, block_nz = (8, 8, 4)
-        
-        var_h_path = self.src_dir / "var.h"
-        memory_layout_path = self.src_dir / "include" / "memory_layout.h"
-        
-        try:
-            # Read original files
-            with open(var_h_path, 'r') as f:
-                var_h_original = f.read()
-            with open(memory_layout_path, 'r') as f:
-                memory_layout_original = f.read()
-            
-            # Update BC_PROBLEM definition
-            var_h_modified = re.sub(
-                r'^#define BC_PROBLEM\s+\S+',
-                f'#define BC_PROBLEM {case_path}\n#define TESTS 1',
-                var_h_original,
-                count=1,
-                flags=re.MULTILINE
-            )
-            
-            # Write modified var.h
-            with open(var_h_path, 'w') as f:
-                f.write(var_h_modified)
-            
-            # Modify memory_layout.h with block dimensions
-            memory_layout_modified = re.sub(
-                r'#define BLOCK_NX \d+',
-                f'#define BLOCK_NX {block_nx}',
-                memory_layout_original
-            )
-            memory_layout_modified = re.sub(
-                r'#define BLOCK_NY \d+',
-                f'#define BLOCK_NY {block_ny}',
-                memory_layout_modified
-            )
-            memory_layout_modified = re.sub(
-                r'#define BLOCK_NZ \d+',
-                f'#define BLOCK_NZ {block_nz}',
-                memory_layout_modified
-            )
-            
-            with open(memory_layout_path, 'w') as f:
-                f.write(memory_layout_modified)
-            
-            print(f"  Updated BC_PROBLEM to {case_path} and enabled TESTS in var.h", flush=True)
-            print(f"  Updated block size to {block_nx}x{block_ny}x{block_nz} in memory_layout.h", flush=True)
-            print(f"  Compiling with output prefix {case_number}...", flush=True)
-            
-            # Run compile script with case-specific parameters
-            result = subprocess.run(
-                ["bash", str(self.src_dir / "compile.sh"), case_number],
-                cwd=str(self.src_dir),
-                capture_output=True,
-                timeout=300
-            )
-            
-            if result.returncode != 0:
-                print(f"  [FAIL] Compilation failed with exit code {result.returncode}")
-                stderr_output = result.stderr.decode('utf-8', errors='ignore')
-                stdout_output = result.stdout.decode('utf-8', errors='ignore')
-                
-                # Show last 20 lines of output for debugging
-                print(f"\n  Last lines of compilation output:")
-                all_output = stdout_output + stderr_output
-                for line in all_output.split('\n')[-20:]:
-                    if line.strip():
-                        print(f"    {line}")
-                return False
-            else:
-                # Print ALL compilation output to see debug messages
-                output = result.stdout.decode('utf-8', errors='ignore')
-                if output:
-                    for line in output.split('\n'):
-                        if "Test" in line or "Block" in line or "Max registers" in line:
-                            print(f"  {line}")
-            
-            print(f"  [PASS] Compilation successful", flush=True)
-            return True
-            
-        except subprocess.TimeoutExpired:
-            print(f"  [TIMEOUT] Compilation timed out")
-            return False
-        except Exception as e:
-            print(f"  [ERROR] Compilation error: {e}")
-            return False
-        finally:
-            # Restore var.h to original state
-            try:
-                with open(var_h_path, 'w') as f:
-                    f.write(var_h_original)
-                
-                print(f"  Restored var.h exactly")
-            except Exception as e:
-                print(f"  [WARNING] Failed to restore var.h: {e}")
-            
-            # Restore memory_layout.h to original state
-            try:
-                with open(memory_layout_path, 'w') as f:
-                    f.write(memory_layout_original)
-                
-                print(f"  Restored memory_layout.h to original block size")
-            except Exception as e:
-                print(f"  [WARNING] Failed to restore memory_layout.h: {e}")
-
-    def _compile_phase_case(self, config: Dict) -> bool:
-        """Compile a phase, repeatability or conservation variant without rewriting tracked configuration."""
+    def _compile_with_defines(self, config: Dict) -> bool:
+        """Compile one test variant without rewriting tracked configuration."""
         environment = os.environ.copy()
         definitions = [f"BC_PROBLEM={config['case_dir']}", *config.get('defines', [])]
+        definitions.extend(os.environ.get('HEPHFLOW_TEST_DEFINES', '').split())
+        if config.get('validation') in ('phase_field', 'metrics', 'particle_trajectory'):
+            definitions.append('TESTS=1')
         if config.get('validation') == 'phase_field':
-            definitions.extend(['TESTS=1', 'PHASE_DIAGNOSTICS'])
+            definitions.append('PHASE_DIAGNOSTICS')
         compile_timeout = 300 if config.get('validation') == 'phase_field' else 900
         if config.get('precision') == 'double':
             definitions.extend(['DOUBLE_PRECISION', 'DYNAMIC_SHARED_MEMORY'])
         environment['NVCC_APPEND_FLAGS'] = ' '.join(
             f'-D{definition}' for definition in definitions)
         environment['VELOCITY_SET_OVERRIDE'] = config['velocity_set']
-        # Repeatability and conservation cases need the register limit that compile.sh applies.
+        # The other cases need the register limit that compile.sh applies.
         # Without it, large kernels build but fail to launch.
         if sys.platform == 'win32' and config.get('validation') == 'phase_field':
             nvcc = shutil.which('nvcc')
@@ -722,7 +648,7 @@ class TestRunner:
         try:
             # Determine executable name based on case configuration
             config = TEST_SUITE[case_name]
-            velocity_set = os.environ.get('HEPHFLOW_TEST_VELOCITY_SET', config['velocity_set'])
+            velocity_set = config['velocity_set']
             case_number = config['case_number']
             cuda_arch = os.environ.get('HEPHFLOW_TEST_CUDA_ARCH', '86')
             executable_suffix = '.exe' if sys.platform == 'win32' else ''
@@ -824,32 +750,6 @@ class TestRunner:
             print(f"  [ERROR] Test results file not found: {results_file}")
             return None
     
-    def _validate_results(self, test_results: Dict, reference: Dict, 
-                         tolerances: Dict) -> Tuple[bool, Dict]:
-        """Compare test results with reference and tolerances"""
-        comparison = {
-            'test_metrics': test_results,
-            'reference_metrics': reference,
-            'violations': []
-        }
-        
-        # Check L2 error absolute
-        if 'L2_ERROR_ABSOLUTE' in test_results and 'EXPECTED_L2_ERROR_ABSOLUTE' in reference:
-            measured = test_results['L2_ERROR_ABSOLUTE']
-            expected = reference['EXPECTED_L2_ERROR_ABSOLUTE']
-            tolerance = tolerances.get('L2_ERROR_ABSOLUTE_TOL', expected * 0.05)
-            
-            if measured > tolerance:
-                comparison['violations'].append(
-                    f"L2_ERROR_ABSOLUTE: {measured:.2e} > tolerance {tolerance:.2e}"
-                )
-                print(f"  ✗ L2 Error (absolute): {measured:.2e} (tolerance: {tolerance:.2e})")
-            else:
-                print(f"  ✓ L2 Error (absolute): {measured:.2e} (tolerance: {tolerance:.2e})")
-        
-        passed = len(comparison['violations']) == 0
-        return passed, comparison
-
     def _validate_phase_results(self, measured: Dict, tolerances: Dict,
                                 config: Dict) -> Tuple[bool, Dict]:
         """Validate AC conservation, boundedness, and scenario invariants."""

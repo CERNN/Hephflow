@@ -5,23 +5,39 @@
  * ========================================================================== */
 
 /* --------------------- DIMENSIONLESS NUMBERS --------------------- */
+#ifdef TESTS
+constexpr dfloat RE = 20;
+#else
 constexpr dfloat RE = 500;                  // Reynolds number
+#endif // TESTS
 
 /* --------------------- SIMULATION SCALE --------------------- */
 constexpr int SCALE = 1;                    // Grid scaling factor
 
 /* --------------------- TIME STEPPING --------------------- */
+#ifdef TESTS
+constexpr int N_STEPS = 4000 * TEST_SCALE * TEST_SCALE;
+#else
 constexpr int N_STEPS = 10000;              // Total simulation steps
+#endif // TESTS
 
 /* --------------------- GRID DIMENSIONS --------------------- */
+#ifdef TESTS
+constexpr int N = 32 * TEST_SCALE;
+#else
 constexpr int N = 256 * SCALE;              // Reference grid size
+#endif // TESTS
 constexpr int NX = N;                       // Grid size in X
 constexpr int NY = N;                       // Grid size in Y
 constexpr int NZ = 8*N_GPUS;                       // Grid size in Z
 constexpr int NZ_TOTAL = NZ;                // Total grid size in Z (multi-GPU)
 
 /* --------------------- REFERENCE VALUES --------------------- */
+#ifdef TESTS
+constexpr dfloat U_MAX = 0.1_df / TEST_SCALE;
+#else
 constexpr dfloat U_MAX = 0.1;               // Maximum/reference velocity
+#endif // TESTS
 constexpr dfloat L = N;                     // Reference length
 
 /* --------------------- BODY FORCES --------------------- */

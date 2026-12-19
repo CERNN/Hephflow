@@ -5,7 +5,11 @@
  * ========================================================================== */
 
 /* --------------------- TIME STEPPING --------------------- */
+#ifdef TESTS
+constexpr int N_STEPS = 12000 * TEST_SCALE * TEST_SCALE;
+#else
 constexpr int N_STEPS = 10000;            // Total simulation steps
+#endif // TESTS
 constexpr int INI_STEP = 0;                 // Initial step (for restarts)
 
 /* --------------------- DIMENSIONLESS NUMBERS --------------------- */
@@ -16,7 +20,11 @@ constexpr dfloat Bn = 0.1;                  // Bingham number (0 < Bn < 0.5)
 constexpr dfloat U_TAU = 0.00579;           // Friction velocity
 
 /* --------------------- GRID DIMENSIONS --------------------- */
+#ifdef TESTS
+constexpr unsigned int N = 32 * TEST_SCALE;
+#else
 constexpr unsigned int N = 128;          // Grid size in Y (192)
+#endif // TESTS
 constexpr unsigned int NX = 8;          // Grid size in X (192)
 constexpr unsigned int NY = N;          // Grid size in Y (192)
 constexpr unsigned int NZ = 8;         // Grid size in Z (1536)
@@ -30,7 +38,11 @@ constexpr dfloat L = N;                     // Reference length
 /* --------------------- BODY FORCES --------------------- */
 constexpr dfloat FX = 0.0;                  // Force in X direction
 constexpr dfloat FY = 0.0;                  // Force in Y direction
+#ifdef TESTS
+constexpr dfloat FZ = 8e-5_df / (TEST_SCALE * TEST_SCALE);
+#else
 constexpr dfloat FZ = 2e-6;      // Force in Z direction (flow driving)
+#endif // TESTS
 
 /* --------------------- INITIAL CONDITIONS --------------------- */
 constexpr dfloat U_0_X = 0.0;               // Initial velocity X
@@ -51,7 +63,11 @@ __device__ const dfloat RHO_BC[4] = {RHO_0, RHO_0, RHO_0, RHO_0};
 /* --------------------- FLUID PROPERTIES --------------------- */
 constexpr dfloat VISC = 0.1;      // Relaxation time
 constexpr dfloat TAU = 3.0*VISC + 0.5;      // Relaxation time
+#ifdef TESTS
+constexpr dfloat S_Y = 0.2_df * FZ * 0.5_df * (NY - 1);    // 20% of the wall shear stress
+#else
 constexpr dfloat S_Y = 1e-5;      // Yield stress (Bingham)
+#endif // TESTS
 constexpr dfloat MACH_NUMBER = U_MAX/0.57735026918962; // Mach number
 
 static inline fluidPhaseProps makeCasePhaseProps(){
