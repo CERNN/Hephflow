@@ -19,7 +19,7 @@
 
 /* --------------------- PHYSICS MODELS --------------------- */
 #define VISCOELASTIC_MODEL
-
+#define VE_FORCE_FULL_DIVERGENCE
 // Enable phase-dependent viscosity blending via omega field
 #define NON_NEWTONIAN_FLUID
 // Use Bingham flag to activate OMEGA_FIELD path (yield set to zero in constants)

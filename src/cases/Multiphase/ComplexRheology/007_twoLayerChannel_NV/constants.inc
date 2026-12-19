@@ -129,7 +129,7 @@ static inline fluidPhaseProps makeCasePhasePropsPhase2(){
         constexpr dfloat CONF_DIFFUSIVITY = VISC/CONF_DIFFUSIVITY_RATIO;
 
         constexpr dfloat CONF_DIFF_REF = (1.0/6);
-        constexpr dfloat CONF_TAU = CONF_DIFF_REF*3+0.5;
+        constexpr dfloat CONF_TAU = CONF_DIFFUSIVITY*3+0.5;
         constexpr dfloat CONF_OMEGA  = 1.0/CONF_TAU;
         constexpr dfloat CONF_TT_OMEGA = 1.0-0.5*CONF_OMEGA;
 
@@ -184,6 +184,7 @@ constexpr dfloat A_CH      = (6.0_df * phi_sigma) / phi_del;
 constexpr dfloat PHI_RHO_PHASE2 = 1.0;
 constexpr dfloat PHI_RHO_PHASE1 = 1.0;
 constexpr dfloat PHI_DRHO_PHASE12 = PHI_RHO_PHASE2 - PHI_RHO_PHASE1;
+constexpr dfloat RHO_MID_REF = 0.5_df * (PHI_RHO_PHASE1 + PHI_RHO_PHASE2);
 
 constexpr dfloat g_value = -1.5e-5_df; 
 __device__ const dfloat gravity_vector[3] = {0.0, 0.0, 0.0}; // Gravity direction
@@ -200,6 +201,7 @@ __device__ const dfloat gravity_vector[3] = {0.0, 0.0, 0.0}; // Gravity directio
 constexpr dfloat PHI_DIFFUSIVITY_RATIO = 1; // Diffusivity ratio (like Prandtl number) 
 constexpr dfloat PHI_DIFFUSIVITY = VISC/PHI_DIFFUSIVITY_RATIO; // Thermal diffusivity
 constexpr dfloat PHI_DIFF_REF = 0.0000033333;
+constexpr dfloat PHI_LBM_DIFF = PHI_DIFF_REF;
 
 // LBM relaxation
 constexpr dfloat PHI_TAU   = 0.5 + 3.0 * PHI_DIFF_REF;

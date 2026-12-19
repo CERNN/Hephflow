@@ -120,7 +120,9 @@ dfloat polymerForceZ = modulus*(dSdx.xz + dSdy.yz + dSdz.zz);
 {
     const dfloat phaseRange = PHI_TWO - PHI_ONE;
     const dfloat etaSlope = phasePropsB.ve.eta_p - phasePropsA.ve.eta_p;
-    const dfloat lambdaSlope = phasePropsB.ve.lambda - phasePropsA.ve.lambda;
+    // blendVeProps() keeps lambda constant when one phase is Newtonian.
+    const bool lambdaIsBlended = phasePropsA.ve.type != VE_NEWTONIAN && phasePropsB.ve.type != VE_NEWTONIAN;
+    const dfloat lambdaSlope = lambdaIsBlended ? phasePropsB.ve.lambda - phasePropsA.ve.lambda : 0.0_df;
     dfloat dGpDh = 0.0_df;
     if (h_phi > 1.0e-4_df && h_phi < 1.0_df - 1.0e-4_df &&
         veLocal.type != VE_NEWTONIAN && veLocal.lambda > 0.0_df) {

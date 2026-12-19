@@ -166,7 +166,9 @@ Gyz -= identityRate * AyzVar;
     {
         const dfloat phaseRange = PHI_TWO - PHI_ONE;
         const dfloat etaSlope = phasePropsB.ve.eta_p - phasePropsA.ve.eta_p;
-        const dfloat lambdaSlope = phasePropsB.ve.lambda - phasePropsA.ve.lambda;
+        // blendVeProps() keeps lambda constant when one phase is Newtonian.
+        const bool lambdaIsBlended = phasePropsA.ve.type != VE_NEWTONIAN && phasePropsB.ve.type != VE_NEWTONIAN;
+        const dfloat lambdaSlope = lambdaIsBlended ? phasePropsB.ve.lambda - phasePropsA.ve.lambda : 0.0_df;
         const dfloat lambdaLocal = veLocal.lambda;
 
         dfloat dGpDh = 0.0_df;
