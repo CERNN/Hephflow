@@ -75,12 +75,12 @@ constexpr dfloat MACH_NUMBER = U_MAX / 0.57735026918962; // Mach number
 #define PIBM_METHOD
 
 /* --------------------- PARTICLE CONFIGURATION --------------------- */
-#define NUM_PARTICLES 1                     // Number of particles
+#define NUM_PARTICLES 2                     // Number of particles
 
 /* --------------------- GRAVITY PARAMETERS --------------------- */
 constexpr dfloat GX = 0.0;                  // Gravity in X direction
 constexpr dfloat GY = 0.0;              // Gravity in Y direction (settling force)
-constexpr dfloat GZ = +6.72e-3;                  // Gravity in Z direction
+constexpr dfloat GZ = -6.72e-3;                  // Gravity in Z direction
 
 /* --------------------- FLUID PROPERTIES FOR PARTICLES --------------------- */
 constexpr dfloat FLUID_DENSITY = 1.0;       // Fluid density (for buoyancy)

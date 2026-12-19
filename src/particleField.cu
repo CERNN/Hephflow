@@ -8,7 +8,6 @@
  */
 
 #include "particleField.cuh"
-// #include "deviceField.cuh"
 
 #ifdef PARTICLE_MODEL
 
@@ -140,12 +139,12 @@ void ParticleField::saveInfo(unsigned int step, std::atomic<bool>& savingFlag) {
     saveParticlesInfo(&particlesSoA, step, savingFlag);
 }
 
-void ParticleField::saveCheckpoint(unsigned int step) {
+void ParticleField::saveCheckpoint(unsigned int step, int g) {
     printf("Starting saveSimCheckpointParticle...\t");
     if (console_flush) fflush(stdout);
     
     int step_int = static_cast<int>(step);
-    saveSimCheckpointParticle(particlesSoA, &step_int);
+    saveSimCheckpointParticle(particlesSoA, &step_int, g);
     
     printf("done\n");
     if (console_flush) fflush(stdout);

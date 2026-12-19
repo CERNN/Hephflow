@@ -176,7 +176,8 @@ __host__
 void operateSimCheckpointParticle( 
     int oper,
     ParticlesSoA& particlesSoA,
-    int* step
+    int* step,
+    int g
 );
 #endif //PARTICLE_MODEL
 
@@ -237,7 +238,8 @@ void saveSimCheckpoint(
 __host__
 void saveSimCheckpointParticle( 
     ParticlesSoA& particlesSoA,
-    int *step
+    int *step,
+    int g
 );
 #endif //PARTICLE_MODEL
 

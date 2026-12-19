@@ -429,7 +429,8 @@ __host__
 void operateSimCheckpointParticle( 
     int oper,
     ParticlesSoA& particlesSoA,
-    int* step
+    int* step,
+    int g
     )
 {
     // Defining what functions to use (read or write to files)
@@ -454,44 +455,44 @@ void operateSimCheckpointParticle(
     dfloat* tmp = (dfloat*)malloc(MEM_SIZE_POP);
 
     // Load/save current step
-    f_arr(step, f_filename("curr_step_particle", GPU_INDEX), sizeof(int), tmp);
+    f_arr(step, f_filename("curr_step_particle", g), sizeof(int), tmp);
     
     ParticleMethod* methodArray = particlesSoA.getPMethod();
-    ParticleMethod& method = methodArray[GPU_INDEX];
+    ParticleMethod& method = methodArray[g];
 
     if(method == IBM){
         // Load particles centers positions
-        checkCudaErrors(cudaSetDevice(GPU_INDEX));
-        f_arr(particlesSoA.getPCenterArray(), f_filename("IBM_particles_centers", GPU_INDEX),
+        checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
+        f_arr(particlesSoA.getPCenterArray(), f_filename("IBM_particles_centers", g),
             NUM_PARTICLES*sizeof(ParticleCenter), tmp);
         f_arr(particlesSoA.getCollisionDataArray(),
-            f_filename("IBM_particles_collision_history", GPU_INDEX),
+            f_filename("IBM_particles_collision_history", g),
             NUM_PARTICLES*sizeof(CollisionData), tmp);
         if (oper == __LOAD_CHECKPOINT) particlesSoA.bindCollisionData();
     }
     
-    checkCudaErrors(cudaSetDevice(GPU_INDEX));
+    checkCudaErrors(cudaSetDevice(GPUS_TO_USE[g]));
 
     if(method == IBM){
 
         IbmNodesSoA* nodesArray = particlesSoA.getNodesSoA();
-        IbmNodesSoA& nSoA = nodesArray[GPU_INDEX];
+        IbmNodesSoA& nSoA = nodesArray[g];
 
         // IBM nodes bytes size
         if(oper == __LOAD_CHECKPOINT){
-            size_t filesize = getFileSize(f_filename("IBM_nodes_centers_idx.bin", GPU_INDEX));
+            size_t filesize = getFileSize(f_filename("IBM_nodes_centers_idx.bin", g));
             nSoA.setNumNodes(filesize / sizeof(unsigned int));
         }
         size_t ibm_nodes_arr_size = nSoA.getNumNodes() * sizeof(dfloat);
         size_t ibm_nodes_arr_size_uint = nSoA.getNumNodes() * sizeof(unsigned int);
         // Load/save IBM nodes values
-        f_arr(nSoA.getParticleCenterIdx(), f_filename("IBM_nodes_centers_idx", GPU_INDEX), ibm_nodes_arr_size_uint, tmp);
-        f_dfloat3SoA(nSoA.getPos(), f_filename("IBM_nodes_pos", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_dfloat3SoA(nSoA.getVel(), f_filename("IBM_nodes_vel", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_dfloat3SoA(nSoA.getVelOld(), f_filename("IBM_nodes_vel_old", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_dfloat3SoA(nSoA.getF(), f_filename("IBM_nodes_f", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_dfloat3SoA(nSoA.getDeltaF(), f_filename("IBM_nodes_deltaF", GPU_INDEX), ibm_nodes_arr_size, tmp);
-        f_arr(nSoA.getS(), f_filename("IBM_nodes_S", GPU_INDEX), ibm_nodes_arr_size, tmp);
+        f_arr(nSoA.getParticleCenterIdx(), f_filename("IBM_nodes_centers_idx", g), ibm_nodes_arr_size_uint, tmp);
+        f_dfloat3SoA(nSoA.getPos(), f_filename("IBM_nodes_pos", g), ibm_nodes_arr_size, tmp);
+        f_dfloat3SoA(nSoA.getVel(), f_filename("IBM_nodes_vel", g), ibm_nodes_arr_size, tmp);
+        f_dfloat3SoA(nSoA.getVelOld(), f_filename("IBM_nodes_vel_old", g), ibm_nodes_arr_size, tmp);
+        f_dfloat3SoA(nSoA.getF(), f_filename("IBM_nodes_f", g), ibm_nodes_arr_size, tmp);
+        f_dfloat3SoA(nSoA.getDeltaF(), f_filename("IBM_nodes_deltaF", g), ibm_nodes_arr_size, tmp);
+        f_arr(nSoA.getS(), f_filename("IBM_nodes_S", g), ibm_nodes_arr_size, tmp);
     }
     
     free(tmp);
@@ -512,16 +513,17 @@ int loadSimCheckpointParticle(
         std::cerr << "Starting from step " << step[0] << std::endl;
         return 0;
     }
-    operateSimCheckpointParticle(__LOAD_CHECKPOINT, particlesSoA, step);
+    operateSimCheckpointParticle(__LOAD_CHECKPOINT, particlesSoA, step, n_gpu);
     return 1;
 }
 __host__
 void saveSimCheckpointParticle( 
     ParticlesSoA& particlesSoA,
-    int *step
+    int *step,
+    int g
     ){
     folderCheckpoint();
 
-    operateSimCheckpointParticle(__SAVE_CHECKPOINT, particlesSoA, step);
+    operateSimCheckpointParticle(__SAVE_CHECKPOINT, particlesSoA, step, g);
 }
 #endif //PARTICLE_MODEL

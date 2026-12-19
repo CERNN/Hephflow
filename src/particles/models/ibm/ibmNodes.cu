@@ -94,12 +94,6 @@ __host__ __device__ void IbmNodesSoA::setDeltaF(const dfloat3SoA& deltaF) { this
 __host__ __device__ dfloat3SoA IbmNodesSoA::getOriginalRelativePos() const { return this->originalRelativePos; }
 __host__ __device__ void IbmNodesSoA::setOriginalRelativePos(const dfloat3SoA& originalRelativePos) { this->originalRelativePos = originalRelativePos; }
 
-// __host__ __device__ int3 IbmNodesSoA::getStencilBase() const { return this->stencilBase; }
-// __host__ __device__ void IbmNodesSoA::setStencilBase(const int3& stencilBase) { this->stencilBase = stencilBase; }
-
-// __host__ __device__ dfloat IbmNodesSoA::getStencilWeights() const { return this->stencilWeights; }
-// __host__ __device__ void IbmNodesSoA::setStencilWeights(const dfloat stencilWeights) { this->stencilWeights = stencilWeights; }
-
 __host__ __device__ dfloat* IbmNodesSoA::getS() const { return this->S; }
 __host__ __device__ void IbmNodesSoA::setS(dfloat* S) { this->S = S; }
 

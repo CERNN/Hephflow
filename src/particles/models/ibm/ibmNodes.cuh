@@ -178,15 +178,6 @@ public:
     
     __host__ __device__ dfloat3SoA getOriginalRelativePos() const;
     __host__ __device__ void setOriginalRelativePos(const dfloat3SoA& originalRelativePos);
-
-    // __host__ __device__ int3 getStencilBase() const;
-    // __host__ __device__ void setStencilBase(const int3& stencilBase);
-
-    // __host__ __device__ dfloat getStencilWeights() const;
-    // __host__ __device__ void setStencilWeights(const dfloat& stencilBase);
-
-    // int3* stencilBase; // first lattice coordinate in each marker stencil
-    // dfloat* stencilWeights; // axis-major cached 1D weights, [axis][offset][node]
    
     __host__ __device__ dfloat* getS() const;
     __host__ __device__ void setS(dfloat* S);

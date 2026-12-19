@@ -448,7 +448,7 @@ int main() {
                     devices[g].interfaceCudaMemcpyDeviceField(true, g);  
                     devices[g].saveSimCheckpointHostDeviceField(hostField, step, g, slice);
                     #ifdef PARTICLE_MODEL
-                        particleField.saveCheckpoint(step);
+                        particleField.saveCheckpoint(step, g);
                     #endif //PARTICLE_MODEL  
                     if(console_flush){fflush(stdout);}
                 });

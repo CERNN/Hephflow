@@ -106,8 +106,8 @@ dfloat point_to_point_distance_periodic(dfloat3 p1, dfloat3 p2) {
     if (delta.y < -NY / 2.0_df) delta.y += NY;
     #endif //BC_Y_PERIODIC
     #ifdef BC_Z_PERIODIC
-    if (delta.z > NZ / 2.0_df) delta.z -= NZ;
-    if (delta.z < -NZ / 2.0_df) delta.z += NZ;
+    if (delta.z > NZ_TOTAL / 2.0_df) delta.z -= NZ_TOTAL;
+    if (delta.z < -NZ_TOTAL / 2.0_df) delta.z += NZ_TOTAL;
     #endif //BC_Z_PERIODIC
 
     return sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);

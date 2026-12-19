@@ -83,7 +83,7 @@ public:
      * @brief Save checkpoint for particle state
      * @param step Current simulation step
      */
-    void saveCheckpoint(unsigned int step);
+    void saveCheckpoint(unsigned int step, int g);
 
     /**
      * @brief Collect and export wall forces to file

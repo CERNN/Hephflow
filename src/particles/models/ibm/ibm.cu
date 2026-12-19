@@ -552,23 +552,6 @@ void ibmForceInterpolationSpread(
                 const dfloat uzPredicted = targetFMom[momIdx_uz] / F_M_I_SCALE +
                         (targetFMom[momIdx_fz] - FZ) / rhoNode; 
 
-                // rhoNode = RHO_0 + fMom[momIdx_rho];
-                // if (!isfinite(rhoNode) || rhoNode <= 1.0e-6_df) {
-                //     invalidEulerianState = true;
-                //     continue;
-                // }
-
-                // // M_F contains the force accumulated by previous MDF stages.
-                // // The collision operator changes physical velocity by F/rho,
-                // // so use that response to predict the velocity seen by the
-                // // next interpolation without modifying M_U in place.
-                // uxPredicted = fMom[momIdx_ux] / F_M_I_SCALE +
-                //     (fMom[momIdx_fx] - FX) / rhoNode;
-                // uyPredicted = fMom[momIdx_uy] / F_M_I_SCALE +
-                //     (fMom[momIdx_fy] - FY) / rhoNode;
-                // uzPredicted = fMom[momIdx_uz] / F_M_I_SCALE +
-                //     (fMom[momIdx_fz] - FZ) / rhoNode;
-
                 #ifdef EXTERNAL_DUCT_BC
                     dfloat pos_r_i = (xx - DUCT_CENTER_X)*(xx - DUCT_CENTER_X) + (yy - DUCT_CENTER_Y)*(yy - DUCT_CENTER_Y);
                     if(pos_r_i < OUTER_RADIUS*OUTER_RADIUS){
