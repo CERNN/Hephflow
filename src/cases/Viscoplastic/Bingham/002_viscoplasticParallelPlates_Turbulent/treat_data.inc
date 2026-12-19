@@ -1,50 +1,50 @@
 //copy full macroscopic field
 int y_wall;
-dfloat t_ux0, t_uy0,t_uz0;
-dfloat t_rho0;
-dfloat t_Mxx, t_Mxy, t_Mxz, t_Myy, t_Myz, t_Mzz;
-dfloat t_omega0, t_eta0;
-dfloat inv_eta;
+double t_ux0, t_uy0,t_uz0;
+double t_rho0;
+double t_Mxx, t_Mxy, t_Mxz, t_Myy, t_Myz, t_Mzz;
+double t_omega0, t_eta0;
+double inv_eta;
 
 
-dfloat rho_0[NY];
+double rho_0[NY];
 
-dfloat ux_1[NY];
-dfloat uy_1[NY];
-dfloat uz_1[NY];
+double ux_1[NY];
+double uy_1[NY];
+double uz_1[NY];
 
-dfloat ux_ux[NY];
-dfloat uy_uy[NY];
-dfloat uz_uz[NY];
-dfloat ux_uy[NY];
-dfloat ux_uz[NY];
-dfloat uy_uz[NY];
+double ux_ux[NY];
+double uy_uy[NY];
+double uz_uz[NY];
+double ux_uy[NY];
+double ux_uz[NY];
+double uy_uz[NY];
 
-dfloat ux_3[NY];
-dfloat uy_3[NY];
-dfloat uz_3[NY];
+double ux_3[NY];
+double uy_3[NY];
+double uz_3[NY];
 
-dfloat ux_4[NY];
-dfloat uy_4[NY];
-dfloat uz_4[NY];
+double ux_4[NY];
+double uy_4[NY];
+double uz_4[NY];
 
-dfloat Sxx[NY];
-dfloat Sxy[NY];
-dfloat Sxz[NY];
-dfloat Syy[NY];
-dfloat Syz[NY];
-dfloat Szz[NY];
+double Sxx[NY];
+double Sxy[NY];
+double Sxz[NY];
+double Syy[NY];
+double Syz[NY];
+double Szz[NY];
 
-dfloat SGxx[NY];
-dfloat SGxy[NY];
-dfloat SGxz[NY];
-dfloat SGyy[NY];
-dfloat SGyz[NY];
-dfloat SGzz[NY];
+double SGxx[NY];
+double SGxy[NY];
+double SGxz[NY];
+double SGyy[NY];
+double SGyz[NY];
+double SGzz[NY];
 
-dfloat yield_prob[NY];
-dfloat inv_omega[NY];
-dfloat inv_omega_2[NY];
+double unyielded_fraction[NY];
+double inv_omega[NY];
+double inv_omega_2[NY];
 
 int count_prob[NY];
 int count_visc[NY];
@@ -85,7 +85,7 @@ for (int y_wall = 0; y_wall <NY;y_wall++){
     SGyz[y_wall] = 0;
     SGzz[y_wall] = 0;
 
-    yield_prob[y_wall] = 0;
+    unyielded_fraction[y_wall] = 0;
     inv_omega[y_wall] = 0;
     inv_omega_2[y_wall] = 0;
 
@@ -105,10 +105,10 @@ for(int y = 0; y< NY;y++){
         for(int x = 0; x< NX;x++){
 
             //current lattice value
-            t_rho0 = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_RHO_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)] + RHO_0;
-            t_ux0 =  h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UX_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_I_SCALE;
-            t_uy0 =  h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_I_SCALE;
-            t_uz0 =  h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_I_SCALE;
+            t_rho0 = static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_RHO_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) + static_cast<double>(RHO_0);
+            t_ux0 =  static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UX_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_I_SCALE);
+            t_uy0 =  static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_I_SCALE);
+            t_uz0 =  static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_UZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_I_SCALE);
 
             rho_0[y_wall] += t_rho0;
 
@@ -131,17 +131,17 @@ for(int y = 0; y< NY;y++){
             uy_4[y_wall] += t_uy0*t_uy0*t_uy0*t_uy0;
             uz_4[y_wall] += t_uz0*t_uz0*t_uz0*t_uz0;
 
-            t_Mxx = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MXX_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_II_SCALE;
-            t_Mxy = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MXY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_IJ_SCALE;
-            t_Mxz = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MXZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_IJ_SCALE;
-            t_Myy = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MYY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_II_SCALE;
-            t_Myz = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MYZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_IJ_SCALE;
-            t_Mzz = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MZZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]/F_M_II_SCALE;
+            t_Mxx = static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MXX_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_II_SCALE);
+            t_Mxy = static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MXY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_IJ_SCALE);
+            t_Mxz = static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MXZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_IJ_SCALE);
+            t_Myy = static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MYY_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_II_SCALE);
+            t_Myz = static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MYZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_IJ_SCALE);
+            t_Mzz = static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_MZZ_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]) / static_cast<double>(F_M_II_SCALE);
 
             #ifdef OMEGA_FIELD
-                 t_omega0 = h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_OMEGA_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)];
+                 t_omega0 = static_cast<double>(h_fMom[idxMom(x%BLOCK_NX, y%BLOCK_NY, z%BLOCK_NZ, M_OMEGA_INDEX, x/BLOCK_NX, y/BLOCK_NY, z/BLOCK_NZ)]);
             #else
-                t_omega0 = OMEGA;
+                t_omega0 = static_cast<double>(OMEGA);
             #endif //OMEGA_FIELD
             //correction for pre-collsion values  
             t_Mxx = (t_Mxx - t_omega0 * t_ux0 * t_ux0 - (1.0 - t_omega0/2)*0)/(1.0 - t_omega0);
@@ -192,7 +192,7 @@ for(int y = 0; y< NY;y++){
 
 
             if(t_omega0 < OMEGA_CUTOFF){
-                yield_prob[y_wall] += 1.0;
+                unyielded_fraction[y_wall] += 1.0;
                 count_prob[y_wall] = count_prob[y_wall] + 1;
             }else{
                 inv_omega[y_wall] += 1.0/t_omega0;
@@ -240,7 +240,7 @@ for (int y_wall = 0; y_wall <NY;y_wall++){
     SGyz[y_wall] /= (NX*NZ_TOTAL);
     SGzz[y_wall] /= (NX*NZ_TOTAL);
 
-    yield_prob[y_wall] /= (NX*NZ_TOTAL);
+    unyielded_fraction[y_wall] /= (NX*NZ_TOTAL);
     inv_omega[y_wall] /= count_visc[y_wall];
     inv_omega_2[y_wall] /= count_visc[y_wall];
 
@@ -281,9 +281,46 @@ std::ostringstream strDataInfo_SGyy("");
 std::ostringstream strDataInfo_SGyz("");
 std::ostringstream strDataInfo_SGzz("");
 
-std::ostringstream strDataInfo_yield_prob("");
+std::ostringstream strDataInfo_unyielded_fraction("");
 std::ostringstream strDataInfo_inv_omega("");
 std::ostringstream strDataInfo_inv_omega_2("");
+
+std::ostringstream* statistic_streams[] = {
+    &strDataInfo_rho_0,
+    &strDataInfo_ux_1,
+    &strDataInfo_uy_1,
+    &strDataInfo_uz_1,
+    &strDataInfo_ux_ux,
+    &strDataInfo_uy_uy,
+    &strDataInfo_uz_uz,
+    &strDataInfo_ux_uy,
+    &strDataInfo_ux_uz,
+    &strDataInfo_uy_uz,
+    &strDataInfo_ux_3,
+    &strDataInfo_uy_3,
+    &strDataInfo_uz_3,
+    &strDataInfo_ux_4,
+    &strDataInfo_uy_4,
+    &strDataInfo_uz_4,
+    &strDataInfo_Sxx,
+    &strDataInfo_Sxy,
+    &strDataInfo_Sxz,
+    &strDataInfo_Syy,
+    &strDataInfo_Syz,
+    &strDataInfo_Szz,
+    &strDataInfo_SGxx,
+    &strDataInfo_SGxy,
+    &strDataInfo_SGxz,
+    &strDataInfo_SGyy,
+    &strDataInfo_SGyz,
+    &strDataInfo_SGzz,
+    &strDataInfo_unyielded_fraction,
+    &strDataInfo_inv_omega,
+    &strDataInfo_inv_omega_2
+};
+for (std::ostringstream* stream : statistic_streams) {
+    *stream << std::scientific << std::setprecision(17);
+}
 
 strDataInfo_rho_0 <<"step,"<< step;
 
@@ -320,7 +357,7 @@ strDataInfo_SGyy <<"step,"<< step;
 strDataInfo_SGyz <<"step,"<< step;
 strDataInfo_SGzz <<"step,"<< step;
 
-strDataInfo_yield_prob <<"step,"<< step;
+strDataInfo_unyielded_fraction <<"step,"<< step;
 strDataInfo_inv_omega <<"step,"<< step;
 strDataInfo_inv_omega_2 <<"step,"<< step;
 
@@ -361,7 +398,7 @@ for(int y = 0; y< NY;y++){
     strDataInfo_SGyz  << "," << SGyz[y];
     strDataInfo_SGzz  << "," << SGzz[y];
 
-    strDataInfo_yield_prob << "," << yield_prob[y];
+    strDataInfo_unyielded_fraction << "," << unyielded_fraction[y];
     strDataInfo_inv_omega  << "," << inv_omega[y];
     strDataInfo_inv_omega_2  << "," << inv_omega_2[y];
 }
@@ -402,7 +439,7 @@ saveTreatData("_turbulent_SGxy",strDataInfo_SGxy.str(),step);
 saveTreatData("_turbulent_SGxz",strDataInfo_SGxz.str(),step);
 saveTreatData("_turbulent_SGyz",strDataInfo_SGyz.str(),step);
 
-saveTreatData("_turbulent_yield_prob",strDataInfo_yield_prob.str(),step);
+saveTreatData("_turbulent_unyielded_fraction",strDataInfo_unyielded_fraction.str(),step);
 saveTreatData("_turbulent_inv_omega",strDataInfo_inv_omega.str(),step);
 saveTreatData("_turbulent_inv_omega_2",strDataInfo_inv_omega_2.str(),step);
 

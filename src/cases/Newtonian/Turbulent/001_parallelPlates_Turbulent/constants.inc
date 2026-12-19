@@ -14,6 +14,7 @@ constexpr dfloat RE = 180.0;                // Reynolds number
 /* --------------------- TURBULENCE PARAMETERS --------------------- */
 constexpr dfloat U_TAU = 0.00579;           // Friction velocity
 constexpr int del = 96;                     // Integral length scale
+constexpr int TURBULENCE_STATS_START_STEP = 829600; // ~50 h/u_tau of development; multiple of REPORT_SAVE
 
 /* --------------------- GRID DIMENSIONS --------------------- */
 constexpr unsigned int N = del;             // Reference grid size

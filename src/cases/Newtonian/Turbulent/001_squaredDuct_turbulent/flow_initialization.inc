@@ -12,7 +12,7 @@ rho = RHO_0;
 
 
 // perturbation
-dfloat pert = 0.1;
+dfloat pert = INITIAL_PERTURBATION;
 int l = index;
 int Nt = NUMBER_LBM_POP_NODES;
 uz += (ub_f*U_TAU)*pert*randomNumbers[l + z - Nt*((l + z) / Nt)];

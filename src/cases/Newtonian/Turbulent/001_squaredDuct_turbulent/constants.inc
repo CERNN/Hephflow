@@ -55,8 +55,8 @@ constexpr dfloat TAU = 0.5 + 3.0*VISC;      // Relaxation time
 constexpr dfloat MACH_NUMBER = U_MAX/0.57735026918962; // Mach number
 
 /* --------------------- TURBULENCE CONTROL --------------------- */
-constexpr dfloat INITIAL_PERTURBATION = 0.30; // Fraction of initial center velocity
-constexpr int TURBULENCE_STATS_START_STEP = 0;
+constexpr dfloat INITIAL_PERTURBATION = 0.10; // Fraction of the bulk-velocity scale (15.6 u_tau)
+constexpr int TURBULENCE_STATS_START_STEP = 829600; // ~50 h/u_tau of development; multiple of REPORT_SAVE
 constexpr int TURBULENCE_STATS_SAVE_INTERVAL = 3400;
 
 /* --------------------- INITIALIZATION LOADING DEFINES -------------------- */

@@ -419,112 +419,120 @@ rhoProfile(h_fMom,3,x0,(96*del)/96,z0,step); //rho
 
 // Reynolds-stress statistics for the Lumley anisotropy-invariant map.
 // These running means combine the homogeneous x-z plane average calculated
-// above with an equally weighted average over calls to this treatment routine.
-static unsigned long long turbulence_samples = 0;
-static double turb_mean_ux[NY] = {};
-static double turb_mean_uy[NY] = {};
-static double turb_mean_uz[NY] = {};
-static double turb_mean_uxux[NY] = {};
-static double turb_mean_uyuy[NY] = {};
-static double turb_mean_uzuz[NY] = {};
-static double turb_mean_uxuy[NY] = {};
-static double turb_mean_uxuz[NY] = {};
-static double turb_mean_uyuz[NY] = {};
+// above with an equally weighted average over calls to this treatment routine,
+// starting at TURBULENCE_STATS_START_STEP to exclude the development transient.
+static_assert(TURBULENCE_STATS_START_STEP % REPORT_SAVE == 0, "Turbulence statistics must start on a report step");
+if (static_cast<int>(step) >= TURBULENCE_STATS_START_STEP) {
+    static unsigned long long turbulence_samples = 0;
+    static double turb_mean_ux[NY] = {};
+    static double turb_mean_uy[NY] = {};
+    static double turb_mean_uz[NY] = {};
+    static double turb_mean_uxux[NY] = {};
+    static double turb_mean_uyuy[NY] = {};
+    static double turb_mean_uzuz[NY] = {};
+    static double turb_mean_uxuy[NY] = {};
+    static double turb_mean_uxuz[NY] = {};
+    static double turb_mean_uyuz[NY] = {};
 
-++turbulence_samples;
-const double turbulence_sample_weight =
-    1.0 / static_cast<double>(turbulence_samples);
+    ++turbulence_samples;
+    const double turbulence_sample_weight =
+        1.0 / static_cast<double>(turbulence_samples);
 
-double turb_kinetic[NY] = {};
-double invariant2[NY] = {};
-double invariant3[NY] = {};
+    double turb_kinetic[NY] = {};
+    double invariant2[NY] = {};
+    double invariant3[NY] = {};
 
-for (int y = 0; y < NY; ++y) {
-    turb_mean_ux[y] += (ux_1[y] - turb_mean_ux[y]) * turbulence_sample_weight;
-    turb_mean_uy[y] += (uy_1[y] - turb_mean_uy[y]) * turbulence_sample_weight;
-    turb_mean_uz[y] += (uz_1[y] - turb_mean_uz[y]) * turbulence_sample_weight;
+    for (int y = 0; y < NY; ++y) {
+        turb_mean_ux[y] += (ux_1[y] - turb_mean_ux[y]) * turbulence_sample_weight;
+        turb_mean_uy[y] += (uy_1[y] - turb_mean_uy[y]) * turbulence_sample_weight;
+        turb_mean_uz[y] += (uz_1[y] - turb_mean_uz[y]) * turbulence_sample_weight;
 
-    turb_mean_uxux[y] += (ux_ux[y] - turb_mean_uxux[y]) * turbulence_sample_weight;
-    turb_mean_uyuy[y] += (uy_uy[y] - turb_mean_uyuy[y]) * turbulence_sample_weight;
-    turb_mean_uzuz[y] += (uz_uz[y] - turb_mean_uzuz[y]) * turbulence_sample_weight;
-    turb_mean_uxuy[y] += (ux_uy[y] - turb_mean_uxuy[y]) * turbulence_sample_weight;
-    turb_mean_uxuz[y] += (ux_uz[y] - turb_mean_uxuz[y]) * turbulence_sample_weight;
-    turb_mean_uyuz[y] += (uy_uz[y] - turb_mean_uyuz[y]) * turbulence_sample_weight;
+        turb_mean_uxux[y] += (ux_ux[y] - turb_mean_uxux[y]) * turbulence_sample_weight;
+        turb_mean_uyuy[y] += (uy_uy[y] - turb_mean_uyuy[y]) * turbulence_sample_weight;
+        turb_mean_uzuz[y] += (uz_uz[y] - turb_mean_uzuz[y]) * turbulence_sample_weight;
+        turb_mean_uxuy[y] += (ux_uy[y] - turb_mean_uxuy[y]) * turbulence_sample_weight;
+        turb_mean_uxuz[y] += (ux_uz[y] - turb_mean_uxuz[y]) * turbulence_sample_weight;
+        turb_mean_uyuz[y] += (uy_uz[y] - turb_mean_uyuz[y]) * turbulence_sample_weight;
 
-    // R_ij = <u_i u_j> - <u_i><u_j>.
-    double R[3][3] = {};
-    R[0][0] = turb_mean_uxux[y] - turb_mean_ux[y] * turb_mean_ux[y];
-    R[1][1] = turb_mean_uyuy[y] - turb_mean_uy[y] * turb_mean_uy[y];
-    R[2][2] = turb_mean_uzuz[y] - turb_mean_uz[y] * turb_mean_uz[y];
-    R[0][1] = R[1][0] = turb_mean_uxuy[y] - turb_mean_ux[y] * turb_mean_uy[y];
-    R[0][2] = R[2][0] = turb_mean_uxuz[y] - turb_mean_ux[y] * turb_mean_uz[y];
-    R[1][2] = R[2][1] = turb_mean_uyuz[y] - turb_mean_uy[y] * turb_mean_uz[y];
+        // R_ij = <u_i u_j> - <u_i><u_j>.
+        double R[3][3] = {};
+        R[0][0] = turb_mean_uxux[y] - turb_mean_ux[y] * turb_mean_ux[y];
+        R[1][1] = turb_mean_uyuy[y] - turb_mean_uy[y] * turb_mean_uy[y];
+        R[2][2] = turb_mean_uzuz[y] - turb_mean_uz[y] * turb_mean_uz[y];
+        R[0][1] = R[1][0] = turb_mean_uxuy[y] - turb_mean_ux[y] * turb_mean_uy[y];
+        R[0][2] = R[2][0] = turb_mean_uxuz[y] - turb_mean_ux[y] * turb_mean_uz[y];
+        R[1][2] = R[2][1] = turb_mean_uyuz[y] - turb_mean_uy[y] * turb_mean_uz[y];
 
-    turb_kinetic[y] = 0.5 * (R[0][0] + R[1][1] + R[2][2]);
+        turb_kinetic[y] = 0.5 * (R[0][0] + R[1][1] + R[2][2]);
 
-    // b_ij = R_ij/(2k) - delta_ij/3. At negligible k the
-    // anisotropy direction is undefined, so leave both invariants at zero.
-    constexpr double K_TOLERANCE = 1.0e-20;
-    if (turb_kinetic[y] <= K_TOLERANCE) {
-        continue;
-    }
+        // b_ij = R_ij/(2k) - delta_ij/3. At negligible k the
+        // anisotropy direction is undefined, so leave both invariants at zero.
+        constexpr double K_TOLERANCE = 1.0e-20;
+        if (turb_kinetic[y] <= K_TOLERANCE) {
+            continue;
+        }
 
-    double bij[3][3] = {};
-    const double inverse_two_k = 1.0 / (2.0 * turb_kinetic[y]);
-    for (int i = 0; i < 3; ++i) {
-        for (int j = 0; j < 3; ++j) {
-            bij[i][j] = R[i][j] * inverse_two_k;
-            if (i == j) {
-                bij[i][j] -= 1.0 / 3.0;
+        double bij[3][3] = {};
+        const double inverse_two_k = 1.0 / (2.0 * turb_kinetic[y]);
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) {
+                bij[i][j] = R[i][j] * inverse_two_k;
+                if (i == j) {
+                    bij[i][j] -= 1.0 / 3.0;
+                }
             }
         }
-    }
 
-    // Principal invariants used by the Lumley map:
-    // II_b = -0.5 tr(b^2), III_b = det(b) = tr(b^3)/3.
-    double trace_b_squared = 0.0;
-    for (int i = 0; i < 3; ++i) {
-        for (int j = 0; j < 3; ++j) {
-            trace_b_squared += bij[i][j] * bij[j][i];
+        // Principal invariants used by the Lumley map:
+        // II_b = -0.5 tr(b^2), III_b = det(b) = tr(b^3)/3.
+        double trace_b_squared = 0.0;
+        for (int i = 0; i < 3; ++i) {
+            for (int j = 0; j < 3; ++j) {
+                trace_b_squared += bij[i][j] * bij[j][i];
+            }
         }
+        invariant2[y] = -0.5 * trace_b_squared;
+        invariant3[y] =
+            bij[0][0] * (bij[1][1] * bij[2][2] - bij[1][2] * bij[2][1]) -
+            bij[0][1] * (bij[1][0] * bij[2][2] - bij[1][2] * bij[2][0]) +
+            bij[0][2] * (bij[1][0] * bij[2][1] - bij[1][1] * bij[2][0]);
     }
-    invariant2[y] = -0.5 * trace_b_squared;
-    invariant3[y] =
-        bij[0][0] * (bij[1][1] * bij[2][2] - bij[1][2] * bij[2][1]) -
-        bij[0][1] * (bij[1][0] * bij[2][2] - bij[1][2] * bij[2][0]) +
-        bij[0][2] * (bij[1][0] * bij[2][1] - bij[1][1] * bij[2][0]);
+
+    std::ostringstream strDataInfo_k("");
+    std::ostringstream strDataInfo_II("");
+    std::ostringstream strDataInfo_III("");
+
+    strDataInfo_k << std::scientific << std::setprecision(17);
+    strDataInfo_II << std::scientific << std::setprecision(17);
+    strDataInfo_III << std::scientific << std::setprecision(17);
+
+    strDataInfo_k << "step," << step;
+    strDataInfo_II << "step," << step;
+    strDataInfo_III << "step," << step;
+
+    // Compute each channel side independently before folding by wall distance.
+    // This avoids sign errors in cross-correlations containing wall-normal velocity.
+    constexpr int N_WALL_DISTANCES = (NY + 1) / 2;
+    for (int y_wall = 0; y_wall < N_WALL_DISTANCES; ++y_wall) {
+        const int opposite_y = NY - 1 - y_wall;
+        const double fold_weight = (opposite_y == y_wall) ? 1.0 : 0.5;
+
+        strDataInfo_k << "," << fold_weight *
+            (turb_kinetic[y_wall] +
+             ((opposite_y == y_wall) ? 0.0 : turb_kinetic[opposite_y]));
+        strDataInfo_II << "," << fold_weight *
+            (invariant2[y_wall] +
+             ((opposite_y == y_wall) ? 0.0 : invariant2[opposite_y]));
+        strDataInfo_III << "," << fold_weight *
+            (invariant3[y_wall] +
+             ((opposite_y == y_wall) ? 0.0 : invariant3[opposite_y]));
+    }
+
+    // saveTreatData truncates when given REPORT_SAVE. Start fresh files on the
+    // first sample, but keep appending when a run is restarted later.
+    const int invariant_file_step = static_cast<int>(step) == TURBULENCE_STATS_START_STEP
+        ? REPORT_SAVE : static_cast<int>(step);
+    saveTreatData("_turbulent_k", strDataInfo_k.str(), invariant_file_step);
+    saveTreatData("_turbulent_II", strDataInfo_II.str(), invariant_file_step);
+    saveTreatData("_turbulent_III", strDataInfo_III.str(), invariant_file_step);
 }
-
-std::ostringstream strDataInfo_k("");
-std::ostringstream strDataInfo_II("");
-std::ostringstream strDataInfo_III("");
-
-strDataInfo_k << std::scientific << std::setprecision(17);
-strDataInfo_II << std::scientific << std::setprecision(17);
-strDataInfo_III << std::scientific << std::setprecision(17);
-
-strDataInfo_k << "step," << step;
-strDataInfo_II << "step," << step;
-strDataInfo_III << "step," << step;
-
-// Compute each channel side independently before folding by wall distance.
-// This avoids sign errors in cross-correlations containing wall-normal velocity.
-constexpr int N_WALL_DISTANCES = (NY + 1) / 2;
-for (int y_wall = 0; y_wall < N_WALL_DISTANCES; ++y_wall) {
-    const int opposite_y = NY - 1 - y_wall;
-    const double fold_weight = (opposite_y == y_wall) ? 1.0 : 0.5;
-
-    strDataInfo_k << "," << fold_weight *
-        (turb_kinetic[y_wall] +
-         ((opposite_y == y_wall) ? 0.0 : turb_kinetic[opposite_y]));
-    strDataInfo_II << "," << fold_weight *
-        (invariant2[y_wall] +
-         ((opposite_y == y_wall) ? 0.0 : invariant2[opposite_y]));
-    strDataInfo_III << "," << fold_weight *
-        (invariant3[y_wall] +
-         ((opposite_y == y_wall) ? 0.0 : invariant3[opposite_y]));
-}
-
-saveTreatData("_turbulent_k", strDataInfo_k.str(), step);
-saveTreatData("_turbulent_II", strDataInfo_II.str(), step);
-saveTreatData("_turbulent_III", strDataInfo_III.str(), step);
